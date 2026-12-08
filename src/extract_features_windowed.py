@@ -26,11 +26,21 @@ from __future__ import annotations
 import argparse
 import csv as csv_mod
 import importlib.util
-import json
 import math
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+if __package__:
+    from .trace_validation import (
+        TraceValidation, check_feature_values, print_validation_summary,
+        read_run_markers, read_run_metadata, report_trace,
+    )
+else:
+    from trace_validation import (
+        TraceValidation, check_feature_values, print_validation_summary,
+        read_run_markers, read_run_metadata, report_trace,
+    )
 
 
 def load_features_module(path: Path):
@@ -44,40 +54,8 @@ def load_features_module(path: Path):
 
 
 def parse_markers(markers_path: Path) -> tuple[int, float | None, float | None, str, str]:
-    main_pid = 0
-    test_start_ts: float | None = None
-    test_stop_ts: float | None = None
-    label = family = ""
-    for line in markers_path.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            m = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        ev = m.get("event")
-        if ev == "TestStart":
-            label = m.get("label", "")
-            family = m.get("family", "")
-            utc = m.get("utc_time", "")
-            try:
-                from datetime import datetime
-                test_start_ts = datetime.fromisoformat(utc.replace("Z", "+00:00")).timestamp()
-            except Exception:
-                pass
-        elif ev == "TestPidAnnounce":
-            main_pid = int(m.get("main_pid", 0) or 0)
-        elif ev == "TestStop":
-            if main_pid == 0:
-                main_pid = int(m.get("main_pid", 0) or 0)
-            utc = m.get("utc_time", "")
-            try:
-                from datetime import datetime
-                test_stop_ts = datetime.fromisoformat(utc.replace("Z", "+00:00")).timestamp()
-            except Exception:
-                pass
-    return main_pid, test_start_ts, test_stop_ts, label, family
+    markers = read_run_markers(markers_path, TraceValidation())
+    return markers.main_pid, markers.start_ts, markers.stop_ts, markers.label, markers.family
 
 
 def _collapse_bursts_with_ts(ops: list[tuple[float, int, int]],
@@ -129,7 +107,7 @@ def analyze_sample(sample_dir: Path, feat, window_sec: float, step_sec: float | 
         return []
 
     main_pid, test_start_ts, test_stop_ts, label, family = parse_markers(markers_path)
-    if main_pid == 0:
+    if main_pid <= 0:
         return []
 
     tree, reasons, crash_handler_pids = feat.build_process_tree(
@@ -138,7 +116,7 @@ def analyze_sample(sample_dir: Path, feat, window_sec: float, step_sec: float | 
     if test_start_ts is None:
         first_ts = None
         for ev in feat.iter_events(events_paths):
-            if ev.pid in tree:
+            if ev.pid in tree and math.isfinite(ev.ts):
                 first_ts = ev.ts
                 break
         test_start_ts = first_ts or 0.0
@@ -158,31 +136,15 @@ def analyze_sample(sample_dir: Path, feat, window_sec: float, step_sec: float | 
             tree_l4 += 1
     crash_handler_seen = int(bool(crash_handler_pids))
 
-    runtime_sec = 0.0
-    sample_dir_path = rans_dir_path = detonation_cwd_used = ""
-    meta_path = sample_dir / "metadata.json"
-    if meta_path.exists():
-        try:
-            meta = json.loads(meta_path.read_text(encoding="utf-8", errors="replace"))
-        except json.JSONDecodeError:
-            meta = {}
-        start_ts_s = meta.get("start_ts")
-        stop_ts_s = meta.get("stop_ts")
-        if start_ts_s and stop_ts_s:
-            try:
-                from datetime import datetime
-                t0 = datetime.fromisoformat(str(start_ts_s).replace("Z", "+00:00"))
-                t1 = datetime.fromisoformat(str(stop_ts_s).replace("Z", "+00:00"))
-                runtime_sec = round((t1 - t0).total_seconds(), 3)
-            except Exception:
-                pass
-        sample_exe_path = meta.get("sample_exe") or ""
-        if sample_exe_path:
-            parts = sample_exe_path.replace("/", "\\").split("\\")
-            if len(parts) >= 3:
-                sample_dir_path = "\\".join(parts[:-1])
-                rans_dir_path = "\\".join(parts[:-2])
-        detonation_cwd_used = meta.get("detonation_cwd_used") or ""
+    meta, runtime_sec = read_run_metadata(sample_dir / "metadata.json", TraceValidation())
+    sample_dir_path = rans_dir_path = ""
+    sample_exe_path = meta.get("sample_exe")
+    if isinstance(sample_exe_path, str) and sample_exe_path:
+        parts = sample_exe_path.replace("/", "\\").split("\\")
+        if len(parts) >= 3:
+            sample_dir_path = "\\".join(parts[:-1])
+            rans_dir_path = "\\".join(parts[:-2])
+    detonation_cwd_used = meta.get("detonation_cwd_used") or ""
 
     # Жёсткая верхняя граница по TestStop -- без неё переиспользование PID
     # способно раздуть число окон на порядки.
@@ -229,7 +191,7 @@ def analyze_sample(sample_dir: Path, feat, window_sec: float, step_sec: float | 
     last_ts = test_start_ts
 
     for ev in feat.iter_events(events_paths):
-        if ev.pid not in tree or ev.pid in crash_handler_pids:
+        if ev.pid not in tree or ev.pid in crash_handler_pids or not math.isfinite(ev.ts):
             continue
         elapsed = ev.ts - test_start_ts
         if elapsed < 0:
@@ -376,7 +338,7 @@ def analyze_sample(sample_dir: Path, feat, window_sec: float, step_sec: float | 
 
         delete_create_ratio = delete_count / (create_count + 1)
         overwrite_ratio = overwrite_count / (create_count + 1)
-        read_write_ratio = read_bytes / (write_bytes + 1)
+        read_write_ratio = read_bytes / (write_bytes + 1) if write_bytes != -1 else math.nan
         target_ext_user_data_ratio = (target_ext_hits / total_file_events) if total_file_events > 0 else 0.0
 
         archive_magic_any = 0
@@ -509,6 +471,9 @@ def main():
                           "is_empty_window=1, чтобы их можно было отфильтровать "
                           "позже вручную (pandas и т.п.) без перезапуска скрипта.")
     args = ap.parse_args()
+    for flag, value in (("--window-sec", args.window_sec), ("--step-sec", args.step_sec)):
+        if not math.isfinite(value) or value <= 0:
+            ap.error(f"{flag} должен быть положительным конечным числом")
 
     if args.step_sec > args.window_sec:
         print(f"Предупреждение: --step-sec ({args.step_sec}) больше --window-sec "
@@ -521,7 +486,10 @@ def main():
         print(f"Не найден extract_features_5_.py по пути {features_path}. "
               f"Укажите --features-module.", file=sys.stderr)
         sys.exit(1)
-    feat = load_features_module(features_path)
+    if __package__ and args.features_module is None:
+        from . import extract_features_5_ as feat
+    else:
+        feat = load_features_module(features_path)
 
     root = Path(args.results_dir)
     if not root.is_dir():
@@ -530,6 +498,7 @@ def main():
 
     all_rows = []
     n_samples = 0
+    runs_without_rows = 0
     total_windows_before_drop = 0
     total_dropped_empty = 0
     for sample_dir in sorted(p for p in root.iterdir() if p.is_dir()):
@@ -541,28 +510,61 @@ def main():
         # обрабатывается отдельно.
         run_dirs = feat.find_run_dirs(sample_dir)
         if not run_dirs:
-            print(f"-- {sample_dir.name}: не найдено trace/markers.jsonl "
-                  f"(ни напрямую, ни во вложенных run_id-папках)", file=sys.stderr)
+            checks = TraceValidation(critical=["trace/: каталог и метаданные прогона не найдены"])
+            report_trace(checks, sample_dir.name, "", row_retained=False)
+            runs_without_rows += 1
             continue
 
         for run_dir, run_id in run_dirs:
-            rows = analyze_sample(run_dir, feat, args.window_sec, args.step_sec,
-                                   sample_id_override=sample_dir.name)
-            if not rows:
-                continue
-            for r in rows:
-                r["run_id"] = run_id
+            parent = TraceValidation()
+            try:
+                # Агрегированная оценка считается для той же папки прогона,
+                # без соединения по sample_id или чтения старого CSV.
+                if hasattr(feat, "validated_row"):
+                    feat.extract_for_sample(run_dir, root.name, parent)
+                else:
+                    markers = read_run_markers(run_dir / "trace" / "markers.jsonl", parent)
+                    read_run_metadata(run_dir / "metadata.json", parent)
+                    if markers.main_pid <= 0:
+                        parent.critical.append(f"main_pid={markers.main_pid!r} — PID не установлен")
+            except (OSError, ValueError, TypeError, ArithmeticError) as exc:
+                parent.critical.append(f"Агрегированная оценка прогона завершилась ошибкой: {exc}")
+
+            try:
+                rows = analyze_sample(run_dir, feat, args.window_sec, args.step_sec,
+                                      sample_id_override=sample_dir.name)
+            except (OSError, ValueError, TypeError, ArithmeticError) as exc:
+                parent.critical.append(f"Извлечение окон завершилось ошибкой: {exc}")
+                rows = []
+
             total_windows_before_drop += len(rows)
-            n_empty = sum(1 for r in rows if r["is_empty_window"])
+            n_empty = sum(1 for row in rows if row["is_empty_window"])
             if args.drop_empty_windows and n_empty:
-                rows = [r for r in rows if not r["is_empty_window"]]
+                rows = [row for row in rows if not row["is_empty_window"]]
                 total_dropped_empty += n_empty
+            diagnostic_run_id = run_id or parent.reported_run_id
+            report_trace(parent, sample_dir.name, diagnostic_run_id, row_retained=bool(rows))
+
             label_suffix = f" (run={run_id[:8]})" if run_id else ""
             if not rows:
-                # весь прогон состоял из пустых окон и все они отброшены
-                print(f"-- {sample_dir.name}{label_suffix}: все {n_empty} окон пустые, "
-                      f"отброшены целиком (--drop-empty-windows)")
+                runs_without_rows += 1
+                if n_empty and args.drop_empty_windows:
+                    print(f"-- {sample_dir.name}{label_suffix}: все {n_empty} окон пустые, "
+                          f"отброшены целиком (--drop-empty-windows)")
+                else:
+                    print(f"-- {sample_dir.name}{label_suffix}: окна не сформированы "
+                          "(см. входные события, PID и файловые операции)", file=sys.stderr)
                 continue
+
+            for row in rows:
+                row["run_id"] = run_id
+                local = TraceValidation()
+                check_feature_values(row, local, window=True)
+                report_trace(local, sample_dir.name, diagnostic_run_id, row_retained=True,
+                             window_idx=row["window_idx"])
+                combined = TraceValidation(parent.critical + local.critical,
+                                           parent.warnings + local.warnings)
+                row.update(combined.as_columns())
             n_samples += 1
             all_rows.extend(rows)
             empty_note = f", из них пустых={n_empty}" if n_empty and not args.drop_empty_windows else ""
@@ -571,6 +573,7 @@ def main():
 
     if not all_rows:
         print("Ни по одному сэмплу не удалось построить окна.", file=sys.stderr)
+        print_validation_summary((), "Total windows", runs_without_rows)
         sys.exit(1)
 
     # Никаких молчаливых потерь: если фильтровали -- явно печатаем, сколько
@@ -590,6 +593,8 @@ def main():
 
     print(f"\nСэмплов: {n_samples}, всего строк-окон: {len(all_rows)}")
     print(f"CSV сохранён: {csv_path}")
+    print_validation_summary((row["trace_validity"] for row in all_rows), "Total windows",
+                             runs_without_rows)
 
 
 if __name__ == "__main__":

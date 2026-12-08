@@ -456,8 +456,9 @@ class HostOrchestrator:
 
         return results
 
-    def run_one(self, sample: dict) -> dict:
+    def run_one(self, sample: dict, *, keep_trace_xml: bool = False) -> dict:
         run_id = str(uuid.uuid4())
+        converted_trace: tuple[Path, Path] | None = None
         log.info("=" * 60)
         log.info("sample_id=%s  run_id=%s", sample["sample_id"], run_id)
         log.info("=" * 60)
@@ -641,14 +642,19 @@ class HostOrchestrator:
                 try:
                     import subprocess as _sp
                     xml_to_txt_script = Path(__file__).parent / "xml_to_txt.py"
+                    convert_cmd = ["python3", str(xml_to_txt_script), str(xml_trace), "--overwrite"]
+                    if keep_trace_xml:
+                        convert_cmd.append("--keep-xml")
                     r = _sp.run(
-                        ["python3", str(xml_to_txt_script), str(xml_trace), "--overwrite"],
+                        convert_cmd,
                         capture_output=True, text=True, timeout=300,
                     )
                     if r.returncode == 0:
                         txt = xml_trace.with_name(xml_trace.stem.replace("_trace", "") + "_events.txt")
                         if txt.exists():
                             log.info("events.txt создан: %d bytes", txt.stat().st_size)
+                            if not xml_trace.exists():
+                                converted_trace = (xml_trace, txt)
                         else:
                             log.warning("xml_to_txt: успех, но _events.txt не найден")
                     else:
@@ -756,6 +762,11 @@ class HostOrchestrator:
                     (f"{self.cfg.GUEST_WORK_DIR}\\{run_id}\\{sample_id_safe}_trace.xml",
                      rescue_etl_dir / f"{sample_id_safe}_trace.xml"),
                 ]
+                # Успешная конвертация могла штатно удалить исходный XML.
+                if converted_trace is not None:
+                    source_xml, events_txt = converted_trace
+                    if events_txt.is_file() and events_txt.stat().st_size > 0:
+                        standard_artifacts = [(g, d) for g, d in standard_artifacts if d != source_xml]
                 missing = [(g, d) for g, d in standard_artifacts
                            if not d.exists() or d.stat().st_size == 0]
                 if missing:
@@ -856,7 +867,8 @@ class HostOrchestrator:
             else:
                 synthetic["launch_method"] = method
 
-            result = self.run_one(synthetic)
+            # Экспериментальный отчёт измеряет исходный размер XML.
+            result = self.run_one(synthetic, keep_trace_xml=True)
             last_result = result
 
             # Оцениваем успешность по размеру trace.xml и числу строк markers.jsonl

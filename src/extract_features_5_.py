@@ -38,12 +38,24 @@ import argparse
 import csv
 import json
 import logging
+import math
 import re
 import sys
 from collections import defaultdict, Counter
 from dataclasses import dataclass, asdict, field
 from pathlib import Path
 from typing import Iterator
+
+if __package__:
+    from .trace_validation import (
+        TraceValidation, check_feature_values, print_validation_summary,
+        read_run_markers, read_run_metadata, report_trace,
+    )
+else:
+    from trace_validation import (
+        TraceValidation, check_feature_values, print_validation_summary,
+        read_run_markers, read_run_metadata, report_trace,
+    )
 
 
 TARGET_EXTENSIONS = {
@@ -204,6 +216,10 @@ class FeatureRow:
     overwrite_delete_risk: float = 0.0       # перезапись x удаление
     archive_signature_trust: float = 0.0     # сигнатура архива x структура записи
 
+    trace_validity: str = "VALID"
+    is_valid: int = 1
+    validity_reasons: str = "[]"
+
 
 # ---------------------------------------------------------------------------
 # Parser: direct regex field extraction (Bug A fix -- no json.loads)
@@ -216,6 +232,10 @@ class FeatureRow:
 # Solution: extract each field directly via regex, bypassing the JSON parser.
 # ---------------------------------------------------------------------------
 _RE_PAYLOAD_LINE = re.compile(r'\{"v":1,\s*"ts":')
+_RE_NONFINITE_FIELDS = re.compile(
+    r'"(ts|size|enropy|entropy)"\s*:\s*([-+]?(?:nan|inf(?:inity)?))(?=[\s,}])',
+    re.IGNORECASE,
+)
 
 # Bug K fix: some process creations are logged by the SnCDD driver ONLY in
 # this raw text form -- observed directly: a BlackBasta second-stage payload
@@ -280,6 +300,10 @@ def _parse_payload(raw: str) -> dict:
         "ts":   float(ts_s)  if ts_s  else 0.0,
     }
 
+    nonfinite_fields = _RE_NONFINITE_FIELDS.findall(raw)
+    if nonfinite_fields:
+        d["_nonfinite_fields"] = nonfinite_fields
+
     if t in ("process_start", "process_end"):
         ppid_s = _num_field(raw, "ppid")
         if ppid_s:
@@ -340,7 +364,8 @@ def _parse_payload(raw: str) -> dict:
     return d
 
 
-def iter_events(events_txt: Path | list[Path]) -> Iterator[Event]:
+def iter_events(events_txt: Path | list[Path], *,
+                checks: TraceValidation | None = None) -> Iterator[Event]:
     # Bug E fix: a sample's trace/ dir can contain more than one *_events.txt
     # (e.g. ETW session log rotation). Callers now pass a sorted list of all
     # matching files instead of a single arbitrarily-picked one; we read them
@@ -349,19 +374,23 @@ def iter_events(events_txt: Path | list[Path]) -> Iterator[Event]:
 
     paths = events_txt if isinstance(events_txt, (list, tuple)) else [events_txt]
     for path in paths:
+        rejected_payloads = 0
+        first_rejected = None
         with path.open("r", encoding="utf-8", errors="replace") as f:
-            for line in f:
+            for line_no, line in enumerate(f, 1):
                 if _RE_PAYLOAD_LINE.search(line):
                     i = line.find('{"v":1,')
                     if i < 0:
                         continue
-                    d = _parse_payload(line[i:])
-                    if not d:
-                        continue
                     try:
-                        yield Event(ts=d["ts"], type=d["type"], pid=d["pid"], payload=d)
+                        d = _parse_payload(line[i:])
+                        ev = Event(ts=d["ts"], type=d["type"], pid=d["pid"], payload=d)
                     except (KeyError, ValueError, TypeError):
-                        continue
+                        rejected_payloads += 1
+                        if first_rejected is None:
+                            first_rejected = line_no
+                    else:
+                        yield ev
                     continue
 
                 # Bug K fallback -- see comment on _RE_RAW_PROCESS_CREATE above.
@@ -385,6 +414,11 @@ def iter_events(events_txt: Path | list[Path]) -> Iterator[Event]:
                     payload={"type": "process_start", "pid": pid,
                              "ppid": int(m.group("ppid")), "image_path": img, "ts": ts},
                 )
+        if checks is not None and rejected_payloads:
+            checks.critical.append(
+                f"{path.name}: повреждённых SNS-пейлоадов={rejected_payloads}, "
+                f"первый в строке {first_rejected}"
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -629,65 +663,31 @@ def build_process_tree(
 # ---------------------------------------------------------------------------
 # Feature extraction for one sample
 # ---------------------------------------------------------------------------
-def extract_for_sample(sample_dir: Path, vm_label: str) -> FeatureRow | None:
-    trace_dir    = sample_dir / "trace"
+def extract_for_sample(sample_dir: Path, vm_label: str,
+                       checks: TraceValidation | None = None) -> FeatureRow | None:
+    if checks is None:
+        checks = TraceValidation()
+    trace_dir = sample_dir / "trace"
     markers_path = trace_dir / "markers.jsonl"
+    markers = read_run_markers(markers_path, checks)
+    main_pid = markers.main_pid
+    label, family = markers.label, markers.family
+    sample_id = markers.sample_id or sample_dir.name
+    test_start_ts = markers.start_ts
+    meta, runtime_sec = read_run_metadata(sample_dir / "metadata.json", checks)
 
-    events_candidates = sorted(trace_dir.glob("*_events.txt"))
-    if not events_candidates:
-        log.warning("No *_events.txt in %s", trace_dir)
+    events_txt = sorted(trace_dir.glob("*_events.txt"))
+    if not events_txt:
+        checks.critical.append("*_events.txt: файлов=0 — отсутствуют входные события")
+    if not events_txt or not markers_path.is_file():
         return None
-    if len(events_candidates) > 1:
-        log.warning(
-            "Multiple *_events.txt in %s: %s -- reading all of them (sorted), "
-            "not just the first one",
-            trace_dir, [p.name for p in events_candidates],
-        )
-    events_txt = events_candidates  # list[Path]; iter_events/build_process_tree merge them
+    if len(events_txt) > 1:
+        log.info("Reading all TXT segments in %s: %s", trace_dir, [p.name for p in events_txt])
 
-    if not markers_path.exists():
-        log.warning("No markers.jsonl in %s", trace_dir)
-        return None
-
-    main_pid = 0
-    label = family = ""
-    sample_id = sample_dir.name
-    test_start_ts: float | None = None
-
-    for line in markers_path.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            m = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        ev_name = m.get("event")
-        if ev_name == "TestStart":
-            label     = m.get("label", "")
-            family    = m.get("family", "")
-            sample_id = m.get("sample_id", sample_id)
-            utc = m.get("utc_time", "")
-            try:
-                from datetime import datetime
-                dt = datetime.fromisoformat(utc.replace("Z", "+00:00"))
-                test_start_ts = dt.timestamp()
-            except Exception:
-                pass
-        elif ev_name == "TestPidAnnounce":
-            main_pid = int(m.get("main_pid", 0) or 0)
-        elif ev_name == "TestStop":
-            if main_pid == 0:
-                main_pid = int(m.get("main_pid", 0) or 0)
-            if m.get("status") == "failed":
-                log.warning("Sample %s failed: reason=%s", sample_id, m.get("reason", ""))
-                return FeatureRow(sample_id=sample_id, label=label, family=family,
-                                  main_pid=0, vm_label=vm_label)
-
-    if main_pid == 0:
-        log.warning("main_pid=0 for %s", sample_id)
-        return FeatureRow(sample_id=sample_id, label=label, family=family,
-                          main_pid=0, vm_label=vm_label)
+    if main_pid <= 0 or markers.failed:
+        row = FeatureRow(sample_id=sample_id, label=label, family=family,
+                         main_pid=0 if markers.failed else main_pid, vm_label=vm_label)
+        return validated_row(row, checks)
 
     tree, reasons, crash_handler_pids = build_process_tree(events_txt, main_pid, test_start_ts)
 
@@ -735,11 +735,34 @@ def extract_for_sample(sample_dir: Path, vm_label: str) -> FeatureRow | None:
     target_ext_hits = total_file_events = total_events = 0
     main_image_path = ""
 
-    for ev in iter_events(events_txt):
+    main_pid_events = 0
+    known_events = 0
+    event_issues = Counter()
+
+    for ev in iter_events(events_txt, checks=checks):
         if ev.pid not in tree:
             continue
         total_events += 1
+        main_pid_events += int(ev.pid == main_pid)
+        known_events += int(ev.type in {"process_start", "process_end", "file_read", "file_write", "file_op"})
         pl = ev.payload
+        if not math.isfinite(ev.ts) or ev.ts <= 0:
+            event_issues[("ts", repr(ev.ts), "отсутствует корректное время события", True)] += 1
+        for key, raw_value in pl.get("_nonfinite_fields", ()):
+            event_issues[(key, raw_value, "неконечное число в событии", True)] += 1
+        if ev.type in ("file_read", "file_write"):
+            if "size" not in pl:
+                event_issues[("size", "None", "отсутствует размер операции I/O", False)] += 1
+            elif pl["size"] < 0:
+                event_issues[("size", repr(pl["size"]), "отрицательный размер операции I/O", True)] += 1
+        if ev.type == "file_write":
+            entropy = pl.get("entropy")
+            if entropy is None:
+                event_issues[("entropy", "None", "нет энтропии в событии записи", False)] += 1
+            elif not 0 <= entropy <= 8:
+                event_issues[("entropy", repr(entropy), "ожидается от 0 до 8 бит/байт", True)] += 1
+            if not pl.get("file_path"):
+                event_issues[("file_path", "''", "запись без пути не входит в счётчик логических записей", False)] += 1
 
         if ev.type == "process_start" and ev.pid == main_pid:
             main_image_path = pl.get("image_path", "") or main_image_path
@@ -812,6 +835,17 @@ def extract_for_sample(sample_dir: Path, vm_label: str) -> FeatureRow | None:
                 if get_extension(fp) in TARGET_EXTENSIONS:
                     target_ext_hits += 1
 
+    for (name, value, reason, critical), count in event_issues.items():
+        messages = checks.critical if critical else checks.warnings
+        messages.append(f"{name}={value} — {reason} (событий: {count})")
+    if total_events and not main_pid_events:
+        checks.warnings.append(
+            f"main_pid={main_pid!r}, событий PID=0 — есть только события других узлов дерева"
+        )
+    if total_events and not known_events:
+        checks.warnings.append(
+            f"total_events={total_events!r}, событий поддерживаемых типов=0"
+        )
     # Bug F fix (generalised): a burst of *consecutive* file_write events to
     # the same file that all report the identical "size" is treated as one
     # write/flush being re-reported once per dirty page/offset (observed both
@@ -902,32 +936,14 @@ def extract_for_sample(sample_dir: Path, vm_label: str) -> FeatureRow | None:
         mean = row.mean_entropy
         row.entropy_variance   = sum((e - mean)**2 for e in write_entropies) / len(write_entropies)
 
-    # Время работы и папки запуска -- берём из metadata.json (пишется
-    # guest_runner-ом рядом с trace/, не внутри неё).
-    meta_path = sample_dir / "metadata.json"
-    if meta_path.exists():
-        try:
-            meta = json.loads(meta_path.read_text(encoding="utf-8", errors="replace"))
-        except json.JSONDecodeError:
-            meta = {}
-        start_ts_s = meta.get("start_ts")
-        stop_ts_s  = meta.get("stop_ts")
-        if start_ts_s and stop_ts_s:
-            try:
-                from datetime import datetime as _dt
-                t0 = _dt.fromisoformat(str(start_ts_s).replace("Z", "+00:00"))
-                t1 = _dt.fromisoformat(str(stop_ts_s).replace("Z", "+00:00"))
-                row.runtime_sec = round((t1 - t0).total_seconds(), 3)
-            except Exception:
-                pass
-        sample_exe_path = meta.get("sample_exe") or ""
-        if sample_exe_path:
-            # C:\...\rans_real\<rans_dir_name>\<sample_id>\<hash>.exe
-            parts = sample_exe_path.replace("/", "\\").split("\\")
-            if len(parts) >= 3:
-                row.sample_dir = "\\".join(parts[:-1])       # папка с exe
-                row.rans_dir   = "\\".join(parts[:-2])       # на уровень выше (rans/malware_samples/...)
-        row.detonation_cwd_used = meta.get("detonation_cwd_used") or ""
+    row.runtime_sec = runtime_sec
+    sample_exe_path = meta.get("sample_exe")
+    if isinstance(sample_exe_path, str) and sample_exe_path:
+        parts = sample_exe_path.replace("/", "\\").split("\\")
+        if len(parts) >= 3:
+            row.sample_dir = "\\".join(parts[:-1])
+            row.rans_dir = "\\".join(parts[:-2])
+    row.detonation_cwd_used = meta.get("detonation_cwd_used") or ""
 
     row.delete_create_ratio = delete_count / (create_count + 1)
     row.overwrite_ratio     = overwrite_count / (create_count + 1)
@@ -944,11 +960,19 @@ def extract_for_sample(sample_dir: Path, vm_label: str) -> FeatureRow | None:
             sims.append(levenshtein(old_ext, new_ext) / max_len if max_len else 0.0)
         row.extension_similarity = sum(sims) / len(sims)
 
+    if rename_count > len(rename_pairs):
+        checks.warnings.append(
+            f"extension_similarity={row.extension_similarity!r}, rename_count={rename_count}, "
+            f"полных пар={len(rename_pairs)} — часть переименований без старого или нового пути"
+        )
+
     if total_file_events > 0:
         row.target_ext_user_data_ratio = target_ext_hits / total_file_events
 
     row.suspicious_path  = 1 if is_suspicious_path(main_image_path) else 0
-    row.read_write_ratio = read_bytes_total / (write_bytes_total + 1)
+    row.read_write_ratio = (
+        read_bytes_total / (write_bytes_total + 1) if write_bytes_total != -1 else math.nan
+    )
 
     # --- Производные сочетания ---
     # 1. Энтропия x пользовательские файлы: высокая entropy учитывается
@@ -987,6 +1011,17 @@ def extract_for_sample(sample_dir: Path, vm_label: str) -> FeatureRow | None:
         row.archive_magic_any * (1.0 - row.overwrite_ratio) / (1 + row.write_count)
     )
 
+    return validated_row(row, checks)
+
+
+def validated_row(row: FeatureRow, checks: TraceValidation) -> FeatureRow:
+    values = asdict(row)
+    for name in ("trace_validity", "is_valid", "validity_reasons"):
+        values.pop(name)
+    check_feature_values(values, checks)
+    row.trace_validity = checks.status
+    row.is_valid = int(not checks.critical)
+    row.validity_reasons = checks.as_columns()["validity_reasons"]
     return row
 
 
@@ -994,40 +1029,19 @@ def extract_for_sample(sample_dir: Path, vm_label: str) -> FeatureRow | None:
 # Walk all runs
 # ---------------------------------------------------------------------------
 def find_run_dirs(sample_dir: Path) -> list[tuple[Path, str]]:
-    """
-    Находит все папки прогонов под sample_dir, где реально лежит
-    trace/markers.jsonl -- поддерживает ОБА формата раскладки:
-
-      1) Старый (плоский): sample_dir/trace/markers.jsonl
-         -- один прогон на sample_id, run_id неизвестен (пусто).
-      2) Новый (с подпапкой на run_id): sample_dir/<run_id>/trace/markers.jsonl
-         -- ввели, чтобы повторные прогоны одного и того же sample_id не
-         затирали друг друга при заборе с гостя (см. blackbasta_findings.md).
-         Тут может быть НЕСКОЛЬКО таких подпапок -- каждая отдельный прогон,
-         каждую нужно обработать как отдельную строку в CSV.
-
-    Возвращает список (папка_с_trace_и_metadata, run_id_или_пустая_строка).
-    """
+    """Находит плоские и вложенные прогоны, включая неполные записи."""
     found: list[tuple[Path, str]] = []
-
-    # 1) старый плоский формат
-    if (sample_dir / "trace" / "markers.jsonl").exists():
-        found.append((sample_dir, ""))
-
-    # 2) новый формат -- подпапки, названные run_id
-    for child in sorted(sample_dir.iterdir()):
-        if not child.is_dir():
-            continue
-        if (child / "trace" / "markers.jsonl").exists():
-            found.append((child, child.name))
-
+    for path in (sample_dir, *sorted(sample_dir.iterdir())):
+        if (path / "trace").is_dir() or (path / "metadata.json").is_file():
+            found.append((path, "" if path == sample_dir else path.name))
     return found
 
 
-def process_all(root: Path, only_sample: str | None = None) -> list[FeatureRow]:
+def process_all(root: Path, only_sample: str | None = None, *,
+                runs_without_rows: list[Path] | None = None) -> list[FeatureRow]:
     rows: list[FeatureRow] = []
-    if not root.exists():
-        log.error("Root %s does not exist", root)
+    if not root.is_dir():
+        log.error("Results directory %s is unavailable", root)
         return rows
     for vm_dir in sorted(root.iterdir()):
         if not vm_dir.is_dir():
@@ -1040,30 +1054,27 @@ def process_all(root: Path, only_sample: str | None = None) -> list[FeatureRow]:
 
             run_dirs = find_run_dirs(sample_dir)
             if not run_dirs:
-                log.warning("No trace/markers.jsonl under %s (ни напрямую, ни во "
-                            "вложенных run_id-папках)", sample_dir)
+                checks = TraceValidation(critical=["trace/: каталог и метаданные прогона не найдены"])
+                report_trace(checks, sample_dir.name, "", row_retained=False)
+                if runs_without_rows is not None:
+                    runs_without_rows.append(sample_dir)
                 continue
 
             for run_dir, run_id in run_dirs:
+                checks = TraceValidation()
                 try:
-                    row = extract_for_sample(run_dir, vm_dir.name)
-                    if row:
-                        row.run_id = run_id
-                        rows.append(row)
-                        log.info(
-                            "OK %s%s: tree=%d events=%d writes=%d mean_H=%.2f "
-                            "delete=%d overwrite_ratio=%.3f silent_overwrite=%d",
-                            row.sample_id[:40],
-                            f" (run={run_id[:8]})" if run_id else "",
-                            row.tree_size, row.total_events,
-                            row.write_count, row.mean_entropy,
-                            row.delete_count, row.overwrite_ratio,
-                            row.silent_overwrite_count,
-                        )
-                except Exception as e:
-                    log.error("Error on %s%s: %s", sample_dir.name[:40],
-                              f"/{run_id[:8]}" if run_id else "", e,
-                              exc_info=log.isEnabledFor(logging.DEBUG))
+                    row = extract_for_sample(run_dir, vm_dir.name, checks)
+                except (OSError, ValueError, TypeError, ArithmeticError) as exc:
+                    checks.critical.append(f"Извлечение признаков завершилось ошибкой: {exc}")
+                    row = None
+                if row is None:
+                    if runs_without_rows is not None:
+                        runs_without_rows.append(run_dir)
+                else:
+                    row.run_id = run_id
+                    rows.append(row)
+                report_trace(checks, row.sample_id if row else sample_dir.name,
+                             run_id or checks.reported_run_id, row_retained=row is not None)
     return rows
 
 
@@ -1084,9 +1095,12 @@ def main() -> int:
         datefmt="%H:%M:%S",
     )
 
-    rows = process_all(args.root.expanduser().resolve(), only_sample=args.sample)
+    runs_without_rows: list[Path] = []
+    rows = process_all(args.root.expanduser().resolve(), only_sample=args.sample,
+                       runs_without_rows=runs_without_rows)
     if not rows:
         print("No features extracted", file=sys.stderr)
+        print_validation_summary((), "Total runs with rows", len(runs_without_rows))
         return 1
 
     print(f"\nExtracted features for {len(rows)} samples")
@@ -1102,6 +1116,8 @@ def main() -> int:
                 w.writerow(asdict(r))
         print(f"\nCSV saved: {args.csv}")
 
+    print_validation_summary((row.trace_validity for row in rows), "Total runs with rows",
+                             len(runs_without_rows))
     return 0
 
 
