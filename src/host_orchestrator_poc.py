@@ -75,12 +75,8 @@ class Config:
     GUEST_PYTHON: str = "C:\\Python311\\python.exe"
 
     # Timeouts
-    READY_TIMEOUT: int = 1500       # сколько ждём READY_FOR_PULL (сек)
-                                    # включает: duration_sec + post_kill(30) +
-                                    # flush(5) + ETL-copy(до 180, см. guest_runner)
-                                    # + tracerpt(до TRACERPT_TIMEOUT=600).
-                                    # При duration_sec=200 худший случай уже
-                                    # ~1015s — держим запас, не впритык.
+    READY_TIMEOUT: int = 1500        # общий срок до READY_FOR_PULL (сек)
+    ARTIFACT_PULL_TIMEOUT: int = 180  # общий срок выгрузки файлов через VMware Tools (сек)
     TOOLS_TIMEOUT: int = 300        # сколько ждём VMware Tools (сек)
     TOOLS_PROBE_TIMEOUT: int = 15   # таймаут одной probe-попытки (сек)
     TOOLS_POLL_INTERVAL: int = 10   # пауза между probe-попытками (сек)
@@ -119,6 +115,16 @@ class Config:
                     setattr(cfg, attr, val)
             else:
                 log.warning("Неизвестный ключ в конфиг-файле: %s", key)
+        for key in ("READY_TIMEOUT", "ARTIFACT_PULL_TIMEOUT", "TRACERPT_TIMEOUT",
+                    "POLL_INTERVAL", "TOOLS_PROBE_TIMEOUT"):
+            value = getattr(cfg, key)
+            if type(value) is not int or value <= 0:
+                raise ValueError(f"{key.lower()} должен быть целым положительным числом секунд")
+        if cfg.TRACERPT_TIMEOUT >= cfg.READY_TIMEOUT:
+            raise ValueError(
+                f"tracerpt_timeout={cfg.TRACERPT_TIMEOUT} должен быть меньше "
+                f"ready_timeout={cfg.READY_TIMEOUT}. Ожидание READY включает и другие стадии."
+            )
         log.info("Конфиг загружен из %s", path)
         return cfg
 
@@ -153,7 +159,7 @@ class VMwareController:
         self,
         *args,
         check: bool = True,
-        timeout: int = 120,
+        timeout: float = 120,
     ) -> subprocess.CompletedProcess:
         cmd = [self.vmrun, "-T", "ws"] + list(args)
         log.debug("vmrun: %s", " ".join(str(a) for a in cmd))
@@ -201,11 +207,11 @@ class VMwareController:
     def stop(self, hard: bool = False) -> None:
         mode = "hard" if hard else "soft"
         log.info("Выключение VM (%s) ...", mode)
-        self._run("stop", self.vmx, mode, timeout=60, check=False)
+        self._run("stop", self.vmx, mode, timeout=60)
         log.info("VM выключена.")
 
     def is_running(self) -> bool:
-        result = self._run("list", check=False)
+        result = self._run("list", timeout=15)
         return self.vmx.lower() in result.stdout.lower()
 
     # --- Файлы ---
@@ -219,7 +225,7 @@ class VMwareController:
         )
 
     def copy_from_guest(self, guest_path: str, host_path: str,
-                        timeout: int = 600) -> bool:
+                        timeout: float = 600) -> bool:
         """
         Копирует файл из guest на host.
         Возвращает True при успехе, False при ошибке (не бросает исключение).
@@ -234,7 +240,7 @@ class VMwareController:
                 check=False, timeout=timeout,
             )
         except TimeoutError as e:
-            log.warning("copyFileFromGuestToHost таймаут (>%ds): %s",
+            log.warning("copyFileFromGuestToHost таймаут (%.1f с): %s",
                         timeout, guest_path)
             return False
         if result.returncode != 0:
@@ -246,15 +252,26 @@ class VMwareController:
             return False
         return True
 
-    def file_exists_in_guest(self, guest_path: str) -> bool:
-        result = self._run(
-            "-gu", self.user, "-gp", self.password,
-            "fileExistsInGuest",
-            self.vmx, guest_path,
-            check=False,
-            timeout=20,
-        )
-        return "The file exists" in result.stdout
+    def file_exists_in_guest(self, guest_path: str, *, timeout: float = 20) -> bool:
+        try:
+            result = self._run(
+                "-gu", self.user, "-gp", self.password,
+                "fileExistsInGuest",
+                self.vmx, guest_path,
+                check=False,
+                timeout=timeout,
+            )
+        except TimeoutError:
+            raise TimeoutError(f"VMware Tools: проверка файла не ответила за {timeout:.1f} с") from None
+        output = f"{result.stdout or ''}\n{result.stderr or ''}".casefold()
+        if "the file exists" in output and result.returncode == 0:
+            return True
+        if result.returncode == 0 or any(
+            message in output
+            for message in ("file does not exist", "file doesn't exist", "file was not found", "file not found")
+        ):
+            return False
+        raise OSError(f"VMware Tools: fileExistsInGuest завершился с кодом {result.returncode}")
 
     # --- Запуск программ ---
 
@@ -344,6 +361,10 @@ class VMwareController:
 # ---------------------------------------------------------------------------
 # Host Orchestrator
 # ---------------------------------------------------------------------------
+class ReadyWaitError(TimeoutError):
+    """Маркер готовности недоступен в пределах срока ожидания."""
+
+
 class HostOrchestrator:
     """
     Управляет batch-прогоном по test_plan.json.
@@ -586,21 +607,6 @@ class HostOrchestrator:
             self.vm.run_powershell(ps_cmd, wait=True, timeout=30)
             log.info("guest_runner запущен. Ждём READY_FOR_PULL ...")
 
-            # Диагностика: проверяем что python.exe появился
-            time.sleep(5)
-            try:
-                diag = self.vm._run(
-                    "-gu", self.cfg.GUEST_USER, "-gp", self.cfg.GUEST_PASSWORD,
-                    "listProcessesInGuest", self.vm.vmx,
-                    check=False, timeout=20,
-                )
-                if "python" in diag.stdout.lower():
-                    log.info("Диагностика: python.exe в процессах ✓")
-                else:
-                    log.warning("Диагностика: python.exe НЕ найден в процессах!")
-            except Exception as de:
-                log.warning("Диагностика: %s", de)
-
             # 8. Ждём READY_FOR_PULL
             guest_ready = (
                 f"{self.cfg.GUEST_WORK_DIR}\\{run_id}\\READY_FOR_PULL.json"
@@ -628,6 +634,15 @@ class HostOrchestrator:
             pull_results = self._pull_artifacts(
                 run_id, host_run_dir, host_etl_dir, sample_id
             )
+            result.update(host_run_dir=str(host_run_dir), vm_label=self.cfg.VM_LABEL,
+                          duration_sec=duration, pulled_files=pull_results)
+            if "timeout" in pull_results.values():
+                result.update(
+                    status="failed", timeout_stage="artifact_pull",
+                    error=f"Срок выгрузки файлов истёк ({self.cfg.ARTIFACT_PULL_TIMEOUT} с)",
+                )
+                log.error("%s. Уже полученные артефакты: %s", result["error"], host_run_dir)
+                return result
 
             # 10. Конвертация ETL → XML теперь делается в госте (guest_runner),
             #     на хост приходит только {sample_id}_trace.xml (отфильтрованный).
@@ -667,11 +682,10 @@ class HostOrchestrator:
                 log.info("Пропускаю xml_to_txt: trace.xml слишком мал (%d bytes)",
                          xml_trace.stat().st_size if xml_trace.exists() else 0)
             result["status"] = "success"
-            result["host_run_dir"] = str(host_run_dir)
-            result["vm_label"] = self.cfg.VM_LABEL
-            result["duration_sec"] = duration
-            result["pulled_files"] = pull_results
 
+        except ReadyWaitError as exc:
+            log.error("Ошибка прогона %s: %s", run_id, exc)
+            result.update(status="failed", timeout_stage="ready_wait", error=str(exc))
         except Exception as exc:
             log.error("Ошибка прогона %s: %s", run_id, exc, exc_info=True)
             result["status"] = "failed"
@@ -714,7 +728,9 @@ class HostOrchestrator:
                         log.warning("  диагностика: %s отсутствует в госте", lname)
                         continue
                     for attempt in range(1, RETRIES + 1):
-                        if self.vm.copy_from_guest(gpath, str(diag_dir / lname)):
+                        if self.vm.copy_from_guest(
+                            gpath, str(diag_dir / lname), timeout=self.cfg.TOOLS_PROBE_TIMEOUT,
+                        ):
                             log.info("  диагностика: %s скопирован", lname)
                             break
                         log.warning("  диагностика copy(%s) попытка %d/%d не удалась",
@@ -726,10 +742,11 @@ class HostOrchestrator:
 
         finally:
             try:
-                if self.vm.is_running():
+                if result.get("timeout_stage") or self.vm.is_running():
                     self.vm.stop(hard=True)
             except Exception as e:
                 log.warning("Не удалось выключить VM: %s", e)
+                result.update(status="failed", vm_stop_error=str(e))
 
             # Резервное восстановление через прямое монтирование диска --
             # безусловно, независимо от того, был ли успех или исключение
@@ -769,7 +786,7 @@ class HostOrchestrator:
                         standard_artifacts = [(g, d) for g, d in standard_artifacts if d != source_xml]
                 missing = [(g, d) for g, d in standard_artifacts
                            if not d.exists() or d.stat().st_size == 0]
-                if missing:
+                if missing and not (result.get("timeout_stage") or result.get("vm_stop_error")):
                     log.info("Обнаружено %d недостающих файлов, пробую disk-rescue...",
                              len(missing))
                     rescued = self._disk_mount_rescue(missing)
@@ -990,18 +1007,31 @@ class HostOrchestrator:
     # ------------------------------------------------------------------
     def _wait_for_ready(self, guest_flag: str) -> None:
         log.info("Ожидание READY_FOR_PULL.json (timeout=%ds) ...", self.cfg.READY_TIMEOUT)
-        deadline  = time.time() + self.cfg.READY_TIMEOUT
-        last_info = time.time()
-        while time.time() < deadline:
-            if self.vm.file_exists_in_guest(guest_flag):
-                log.info("READY_FOR_PULL.json найден!")
-                return
-            remaining = int(deadline - time.time())
-            if time.time() - last_info >= 30:
+        last_info = time.monotonic()
+        deadline = last_info + self.cfg.READY_TIMEOUT
+        failures = 0
+        while (remaining := deadline - time.monotonic()) > 0:
+            try:
+                if self.vm.file_exists_in_guest(
+                    guest_flag, timeout=min(self.cfg.TOOLS_PROBE_TIMEOUT, remaining),
+                ):
+                    log.info("READY_FOR_PULL.json найден!")
+                    return
+            except OSError as exc:
+                failures += 1
+                log.warning("Проверка READY_FOR_PULL не удалась (%d/3): %s", failures, exc)
+                if failures == 3:
+                    raise ReadyWaitError("VMware Tools: три ошибки подряд при проверке READY_FOR_PULL") from exc
+            else:
+                failures = 0
+            now = time.monotonic()
+            remaining = deadline - now
+            if now - last_info >= 30:
                 log.info("Ждём READY_FOR_PULL ... (осталось ~%ds)", remaining)
-                last_info = time.time()
-            time.sleep(self.cfg.POLL_INTERVAL)
-        raise TimeoutError(
+                last_info = now
+            if remaining > 0:
+                time.sleep(min(self.cfg.POLL_INTERVAL, remaining))
+        raise ReadyWaitError(
             f"READY_FOR_PULL не появился за {self.cfg.READY_TIMEOUT} секунд."
         )
 
@@ -1039,53 +1069,60 @@ class HostOrchestrator:
             
         ]
 
+        deadline = time.monotonic() + self.cfg.ARTIFACT_PULL_TIMEOUT
+        retries, backoff_sec = 3, 5
+
+        def remaining_time() -> float:
+            return max(0.0, deadline - time.monotonic())
+
         results = {}
         for guest_path, dest_dir in artifact_map:
-            filename  = guest_path.split("\\")[-1]
-            host_path = str(dest_dir / filename)
+            filename = guest_path.split("\\")[-1]
+            dest_path = dest_dir / filename
 
-            # vmrun/VMware Tools guest-ops периодически отваливаются с
-            # "Unknown error" под нагрузкой (замечено при интенсивном I/O
-            # в госте) — из-за этого реально существующие файлы (например,
-            # markers.jsonl) иногда репортились как "missing", хотя на
-            # госте они были на месте. Даём каналу пару попыток прийти в себя.
-            RETRIES, BACKOFF_SEC = 3, 5
             exists = False
-            for attempt in range(1, RETRIES + 1):
-                try:
-                    exists = self.vm.file_exists_in_guest(guest_path)
+            for attempt in range(1, retries + 1):
+                remaining = remaining_time()
+                if not remaining:
                     break
-                except Exception as e:
-                    log.warning(
-                        "  file_exists_in_guest(%s) попытка %d/%d: %s",
-                        filename, attempt, RETRIES, e,
+                try:
+                    exists = self.vm.file_exists_in_guest(
+                        guest_path, timeout=min(self.cfg.TOOLS_PROBE_TIMEOUT, remaining),
                     )
-                    if attempt < RETRIES:
-                        time.sleep(BACKOFF_SEC)
+                    break
+                except OSError as exc:
+                    log.warning("Проверка %s (%d/%d): %s", filename, attempt, retries, exc)
+                    if attempt < retries:
+                        time.sleep(min(backoff_sec, remaining_time()))
 
             if not exists:
-                log.warning("  MISSING: %s", filename)
-                results[filename] = "missing"
+                results[filename] = "missing" if remaining_time() else "timeout"
+                log.warning("%s: %s", filename, results[filename])
                 continue
 
             ok = False
-            for attempt in range(1, RETRIES + 1):
-                ok = self.vm.copy_from_guest(guest_path, host_path)
-                if ok:
+            temporary = dest_path.with_name(f".{filename}.part")
+            for attempt in range(1, retries + 1):
+                remaining = remaining_time()
+                if not remaining:
                     break
-                log.warning(
-                    "  copy_from_guest(%s) попытка %d/%d не удалась, повтор через %ds",
-                    filename, attempt, RETRIES, BACKOFF_SEC,
-                )
-                if attempt < RETRIES:
-                    time.sleep(BACKOFF_SEC)
+                try:
+                    if self.vm.copy_from_guest(guest_path, str(temporary), timeout=remaining):
+                        temporary.replace(dest_path)
+                        ok = True
+                        break
+                    log.warning("Копирование %s не удалось (%d/%d)", filename, attempt, retries)
+                finally:
+                    temporary.unlink(missing_ok=True)
+                if attempt < retries:
+                    time.sleep(min(backoff_sec, remaining_time()))
 
             if ok:
-                log.info("  OK: %s → %s/", filename, dest_dir.name)
+                log.info("OK: %s → %s/", filename, dest_dir.name)
                 results[filename] = "ok"
             else:
-                log.error("  ERROR: %s (после %d попыток)", filename, RETRIES)
-                results[filename] = "error"
+                results[filename] = "error" if remaining_time() else "timeout"
+                log.error("%s: %s", filename, results[filename])
 
         ok_count = sum(1 for v in results.values() if v == "ok")
         log.info("Pull завершён: %d/%d файлов.", ok_count, len(artifact_map))
