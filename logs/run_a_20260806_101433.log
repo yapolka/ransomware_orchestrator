@@ -1,0 +1,94 @@
+10:14:34 [INFO] Конфиг загружен из /home/p-tomilova/Vm_Orcestr/configs/vmware_config_a.json
+10:14:34 [INFO] test_plan загружен: 4 samples
+10:14:34 [INFO] --- Sample 1/4: VenusRansomware_d74758f7cd701f111f3d2188a639abc64ca7b8ffce508024d5cf510626cff9eb_diag_baseline ---
+10:14:34 [INFO] ============================================================
+10:14:34 [INFO] sample_id=VenusRansomware_d74758f7cd701f111f3d2188a639abc64ca7b8ffce508024d5cf510626cff9eb_diag_baseline  run_id=25ee526e-d085-4610-ba08-7679209194a3
+10:14:34 [INFO] ============================================================
+10:14:34 [INFO] Откат VM к snapshot 'Snapshot 18' ...
+10:14:34 [INFO] Откат выполнен.
+10:14:34 [INFO] Запуск VM (nogui) ...
+10:14:35 [INFO] VM запущена. Ждём 40 сек начальной загрузки ...
+10:15:15 [INFO] Ожидание VMware Tools (timeout=600s) ...
+10:15:18 [INFO] VMware Tools готовы (попытка 1).
+10:15:21 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command New-Item -Path 'C:\runner' -ItemType Directory -Force | Out-Null
+10:15:23 [INFO] Директория в guest создана: C:\runner
+10:15:23 [INFO] Конфиг: sample_id=VenusRansomware_d74758f7cd701f111f3d2188a639abc64ca7b8ffce508024d5cf510626cff9eb_diag_baseline duration=90s post_kill=30s vm_label=vm_a_5min
+10:15:23 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/tmp/_tmp_run_config_25ee526e-d085-4610-ba08-7679209194a3.json  ->  C:\runner\single_run_config.json
+10:15:24 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/guest_runner_poc.py  ->  C:\runner\guest_runner_poc.py
+10:15:25 [INFO] Свежий guest_runner скопирован в VM.
+10:15:25 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command Start-Process -FilePath 'C:\Python311\python.exe' -ArgumentList @('C:\runner\guest_runner_poc.py','--config','C:\runner\single_run_config.json') -NoNewWindow -RedirectStandardOutput 'C:\runner\runner_stdout_25ee526e-d085-4610-ba08-7679209194a3.log' -RedirectStandardError 'C:\runner\runner_stderr_25ee526e-d085-4610-ba08-7679209194a3.log'
+10:15:27 [INFO] guest_runner запущен. Ждём READY_FOR_PULL ...
+10:15:35 [INFO] Диагностика: python.exe в процессах ✓
+10:15:35 [INFO] Ожидание READY_FOR_PULL.json (timeout=600s) ...
+10:16:07 [INFO] Ждём READY_FOR_PULL ... (осталось ~568s)
+10:16:38 [INFO] Ждём READY_FOR_PULL ... (осталось ~536s)
+10:17:10 [INFO] Ждём READY_FOR_PULL ... (осталось ~504s)
+10:17:42 [INFO] Ждём READY_FOR_PULL ... (осталось ~472s)
+10:18:14 [INFO] Ждём READY_FOR_PULL ... (осталось ~440s)
+10:18:46 [INFO] Ждём READY_FOR_PULL ... (осталось ~408s)
+10:19:18 [INFO] Ждём READY_FOR_PULL ... (осталось ~376s)
+10:19:50 [INFO] Ждём READY_FOR_PULL ... (осталось ~344s)
+10:20:22 [INFO] Ждём READY_FOR_PULL ... (осталось ~312s)
+10:20:54 [INFO] Ждём READY_FOR_PULL ... (осталось ~280s)
+10:21:26 [INFO] Ждём READY_FOR_PULL ... (осталось ~248s)
+10:21:58 [INFO] Ждём READY_FOR_PULL ... (осталось ~216s)
+10:22:30 [INFO] Ждём READY_FOR_PULL ... (осталось ~185s)
+10:23:02 [INFO] Ждём READY_FOR_PULL ... (осталось ~153s)
+10:23:34 [INFO] Ждём READY_FOR_PULL ... (осталось ~121s)
+10:24:06 [INFO] Ждём READY_FOR_PULL ... (осталось ~89s)
+10:24:37 [INFO] Ждём READY_FOR_PULL ... (осталось ~57s)
+10:25:09 [INFO] Ждём READY_FOR_PULL ... (осталось ~25s)
+10:25:36 [ERROR] Ошибка прогона 25ee526e-d085-4610-ba08-7679209194a3: READY_FOR_PULL не появился за 600 секунд.
+Traceback (most recent call last):
+  File "/home/p-tomilova/Vm_Orcestr/src/host_orchestrator_poc.py", line 600, in run_one
+    self._wait_for_ready(guest_ready)
+  File "/home/p-tomilova/Vm_Orcestr/src/host_orchestrator_poc.py", line 814, in _wait_for_ready
+    raise TimeoutError(
+TimeoutError: READY_FOR_PULL не появился за 600 секунд.
+10:25:36 [WARNING]   диагностика: runner_stdout_25ee526e-d085-4610-ba08-7679209194a3.log отсутствует в госте
+10:25:36 [WARNING]   диагностика: runner_stderr_25ee526e-d085-4610-ba08-7679209194a3.log отсутствует в госте
+10:25:36 [WARNING]   диагностика: guest_runner.log отсутствует в госте
+10:25:37 [INFO] Выключение VM (hard) ...
+10:25:37 [INFO] VM выключена.
+10:25:37 [INFO] Обнаружено 8 недостающих файлов, пробую disk-rescue...
+10:25:37 [INFO] disk-rescue: диск смонтирован (/tmp/vm_rescue_yiw_ah3s), забираю 8 файл(ов)...
+10:25:38 [INFO] disk-rescue: восстановлен runner_stdout_25ee526e-d085-4610-ba08-7679209194a3.log (0 bytes)
+10:25:38 [INFO] disk-rescue: восстановлен runner_stderr_25ee526e-d085-4610-ba08-7679209194a3.log (6315 bytes)
+10:25:38 [INFO] disk-rescue: восстановлен guest_runner.log (7477 bytes)
+10:25:38 [INFO] disk-rescue: восстановлен metadata.json (2381 bytes)
+10:25:38 [INFO] disk-rescue: восстановлен smoke_test.json (518 bytes)
+10:25:38 [INFO] disk-rescue: восстановлен READY_FOR_PULL.json (145 bytes)
+10:25:38 [WARNING] disk-rescue: C:\traces\25ee526e-d085-4610-ba08-7679209194a3\markers.jsonl не найден и на диске
+10:25:38 [INFO] disk-rescue: восстановлен VenusRansomware_d74758f7cd701f111f3d2188a639abc64ca7b8ffce508024d5cf510626cff9eb_diag_baseline_trace.xml (194896893 bytes)
+10:25:38 [INFO] --- Sample 2/4: VenusRansomware_d74758f7cd701f111f3d2188a639abc64ca7b8ffce508024d5cf510626cff9eb_diag_nosuspend ---
+10:25:38 [INFO] ============================================================
+10:25:38 [INFO] sample_id=VenusRansomware_d74758f7cd701f111f3d2188a639abc64ca7b8ffce508024d5cf510626cff9eb_diag_nosuspend  run_id=4a713ee5-756b-4d44-892c-c1e080b89033
+10:25:38 [INFO] ============================================================
+10:25:38 [INFO] Откат VM к snapshot 'Snapshot 18' ...
+10:25:38 [INFO] Откат выполнен.
+10:25:38 [INFO] Запуск VM (nogui) ...
+10:25:39 [INFO] VM запущена. Ждём 40 сек начальной загрузки ...
+10:26:19 [INFO] Ожидание VMware Tools (timeout=600s) ...
+10:26:22 [INFO] VMware Tools готовы (попытка 1).
+10:26:25 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command New-Item -Path 'C:\runner' -ItemType Directory -Force | Out-Null
+10:26:27 [INFO] Директория в guest создана: C:\runner
+10:26:27 [INFO] Конфиг: sample_id=VenusRansomware_d74758f7cd701f111f3d2188a639abc64ca7b8ffce508024d5cf510626cff9eb_diag_nosuspend duration=90s post_kill=30s vm_label=vm_a_5min
+10:26:27 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/tmp/_tmp_run_config_4a713ee5-756b-4d44-892c-c1e080b89033.json  ->  C:\runner\single_run_config.json
+10:26:28 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/guest_runner_poc.py  ->  C:\runner\guest_runner_poc.py
+10:26:29 [INFO] Свежий guest_runner скопирован в VM.
+10:26:29 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command Start-Process -FilePath 'C:\Python311\python.exe' -ArgumentList @('C:\runner\guest_runner_poc.py','--config','C:\runner\single_run_config.json') -NoNewWindow -RedirectStandardOutput 'C:\runner\runner_stdout_4a713ee5-756b-4d44-892c-c1e080b89033.log' -RedirectStandardError 'C:\runner\runner_stderr_4a713ee5-756b-4d44-892c-c1e080b89033.log'
+10:26:31 [INFO] guest_runner запущен. Ждём READY_FOR_PULL ...
+10:26:39 [INFO] Диагностика: python.exe в процессах ✓
+10:26:39 [INFO] Ожидание READY_FOR_PULL.json (timeout=600s) ...
+10:27:10 [INFO] Ждём READY_FOR_PULL ... (осталось ~568s)
+10:27:42 [INFO] Ждём READY_FOR_PULL ... (осталось ~536s)
+10:28:14 [INFO] Ждём READY_FOR_PULL ... (осталось ~504s)
+10:28:46 [INFO] Ждём READY_FOR_PULL ... (осталось ~472s)
+10:29:18 [INFO] Ждём READY_FOR_PULL ... (осталось ~440s)
+10:29:50 [INFO] Ждём READY_FOR_PULL ... (осталось ~408s)
+10:30:22 [INFO] Ждём READY_FOR_PULL ... (осталось ~376s)
+10:30:54 [INFO] Ждём READY_FOR_PULL ... (осталось ~344s)
+10:31:26 [INFO] Ждём READY_FOR_PULL ... (осталось ~312s)
+10:31:58 [INFO] Ждём READY_FOR_PULL ... (осталось ~281s)
+10:32:29 [INFO] Ждём READY_FOR_PULL ... (осталось ~249s)
+10:33:01 [INFO] Ждём READY_FOR_PULL ... (осталось ~217s)

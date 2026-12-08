@@ -1,0 +1,29 @@
+17:34:52 [INFO] samples-dir-guest: C:\Users\admin_ansible\Desktop\rans_real
+17:34:52 [INFO] Конфиг загружен из /home/p-tomilova/Vm_Orcestr/configs/vmware_config_a.json
+17:34:52 [INFO] Откат VM к snapshot 'Snapshot 17' ...
+17:34:52 [INFO] Откат выполнен.
+17:34:52 [INFO] Запуск VM (nogui) ...
+17:34:53 [INFO] VM запущена. Ждём 40 сек начальной загрузки ...
+17:35:33 [INFO] Ожидание VMware Tools (timeout=600s) ...
+17:35:37 [INFO] VMware Tools готовы (попытка 1).
+17:35:40 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command New-Item -Path 'C:\runner' -ItemType Directory -Force | Out-Null
+17:35:42 [INFO] Директория в guest создана: C:\runner
+17:35:42 [INFO] Копирую валидатор и test_plan в гостя ...
+17:35:42 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/validate_ransomware_binaries.py  ->  C:\runner\validate_ransomware_binaries.py
+17:35:43 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/test_plans/test_plan_payload_variation.json  ->  C:\runner\_validate_test_plan.json
+17:35:43 [INFO] Запускаю валидацию в госте (без detonation, только 7z + PE-заголовки) ...
+17:35:43 [INFO] Запуск в guest: C:\Python311\python.exe C:\runner\validate_ransomware_binaries.py --test-plan C:\runner\_validate_test_plan.json --samples-dir C:\Users\admin_ansible\Desktop\rans_real --report C:\runner\_validate_report.json
+17:35:50 [INFO] Забираю отчёт на хост ...
+17:35:50 [INFO] Guest -> Host: C:\runner\_validate_report.json  ->  /home/p-tomilova/Vm_Orcestr/validation_reports/validate_a_20260804_173452.json
+17:35:50 [INFO] Готово: /home/p-tomilova/Vm_Orcestr/validation_reports/validate_a_20260804_173452.json
+17:35:51 [INFO] Выключение VM (hard) ...
+17:35:51 [INFO] VM выключена.
+
+====================================================================================================
+sample_id                                               family     machine    verdict                  
+----------------------------------------------------------------------------------------------------
+ChaosRansomware_954d8fcd6b74d76999f9ec033ca855ffdab659  Chaos      0x014C     WARN_32BIT_KNOWN_OK      
+OnyxRansomware_a7f09cfde433f3d47fc96502bf2b623ae5e7626  Onyx       0x014C     WARN_32BIT_KNOWN_OK      
+HellCat_b8e71845cc8ccd668a3436d1952a6c57649974bb8399e5  HellCat    0x8664     OK                       
+venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a  Venus      0x8664     OK                       
+====================================================================================================

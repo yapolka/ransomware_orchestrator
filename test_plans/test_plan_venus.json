@@ -1,0 +1,13 @@
+[
+  {
+    "sample_id": "venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a",
+    "archive": "2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a.zip",
+    "name": "venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a",
+    "label": "ransomware",
+    "family": "Venus",
+    "args": [],
+    "duration_sec": 60,
+    "archive_password": "infected",
+    "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\ransomware\\venus"
+  }
+]

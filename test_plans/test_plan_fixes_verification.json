@@ -1,0 +1,53 @@
+{
+  "_notes": [
+    "Проверка трёх фиксов за один батч:",
+    "1) venus_6a52b9 -- проверяем, изменилось ли поведение fondue.exe/CLR-краш",
+    "   после локального FOD-источника (даже с пустым C:\\FOD-Source -- fondue",
+    "   должен падать по ДРУГОЙ причине, не по сетевой; если сможете докинуть",
+    "   sources\\sxs с ISO в C:\\FOD-Source до этого прогона -- тест будет полнее).",
+    "2) HellCat_6924479c -- проверяем новую логику двухстадийного дроппера",
+    "   (launch_dropped_payload=true по умолчанию, здесь выставлено явно для",
+    "   наглядности) -- ищем в metadata.json поле 'stage2', должно быть НЕ null.",
+    "3) HellCat_b8e71845 -- duration_sec поднят до 600 (было 60), проверяем",
+    "   гипотезу анти-sandbox таймера сна после второго tasklist.exe.",
+    "Убедитесь, что src/guest_runner_poc.py и src/host_orchestrator_poc.py",
+    "на хосте -- это свежие версии с сегодняшними фиксами (host_orchestrator",
+    "сам копирует guest_runner_poc.py в гостя перед каждым прогоном)."
+  ],
+  "samples": [
+    {
+      "sample_id": "venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404",
+      "archive": "6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404.zip",
+      "name": "venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404",
+      "label": "ransomware",
+      "family": "Venus",
+      "args": [],
+      "duration_sec": 60,
+      "archive_password": "infected",
+      "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\ransomware\\venus"
+    },
+    {
+      "sample_id": "HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428",
+      "archive": "HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428.zip",
+      "name": "HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428",
+      "label": "ransomware",
+      "family": "HellCat",
+      "args": [],
+      "duration_sec": 60,
+      "archive_password": "infected",
+      "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\rans",
+      "launch_dropped_payload": true
+    },
+    {
+      "sample_id": "HellCat_b8e71845cc8ccd668a3436d1952a6c57649974bb8399e599dc33afc4c0843be7",
+      "archive": "HellCat_b8e71845cc8ccd668a3436d1952a6c57649974bb8399e599dc33afc4c0843be7.zip",
+      "name": "HellCat_b8e71845cc8ccd668a3436d1952a6c57649974bb8399e599dc33afc4c0843be7",
+      "label": "ransomware",
+      "family": "HellCat",
+      "args": [],
+      "duration_sec": 600,
+      "archive_password": "infected",
+      "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\rans"
+    }
+  ]
+}

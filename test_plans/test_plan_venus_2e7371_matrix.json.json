@@ -1,0 +1,23 @@
+[
+  {
+    "sample_id": "notepad_poc_001",
+    "exe": "C:\\Windows\\System32\\notepad.exe",
+    "name": "Notepad_PoC_run_001",
+    "label": "legitimate",
+    "family": null,
+    "args": [],
+    "duration_sec": 10
+  },
+  {
+    "sample_id": "cmd_poc_001",
+    "exe": "C:\\Windows\\System32\\cmd.exe",
+    "name": "CMD_PoC_run_001",
+    "label": "legitimate",
+    "family": null,
+    "args": [
+      "/c",
+      "dir C:\\"
+    ],
+    "duration_sec": 15
+  }
+]

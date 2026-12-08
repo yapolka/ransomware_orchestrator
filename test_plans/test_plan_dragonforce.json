@@ -1,0 +1,74 @@
+[
+  {
+    "sample_id": "dragonforce_80e3a04fa68be799b3c91737e1918f8394b250603a231a251524244e4d7f77d9",
+    "archive": "dragonforce_80e3a04fa68be799b3c91737e1918f8394b250603a231a251524244e4d7f77d9.zip",
+    "name": "dragonforce_80e3a04fa68be799b3c91737e1918f8394b250603a231a251524244e4d7f77d9",
+    "label": "ransomware",
+    "family": "DragonForce",
+    "args": [],
+    "duration_sec": 60,
+    "archive_password": "infected",
+    "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\malware_samples",
+    "detonation_cwd": "C:\\Users\\admin_ansible\\Documents\\snapshot_payload_100x30"
+  },
+  {
+    "sample_id": "dragonforce_005ed5de8a3e72a91f8a2e0d2a3088c41c681feb70dffbd9097e22c288b6b70c",
+    "archive": "005ed5de8a3e72a91f8a2e0d2a3088c41c681feb70dffbd9097e22c288b6b70c.zip",
+    "name": "dragonforce_005ed5de8a3e72a91f8a2e0d2a3088c41c681feb70dffbd9097e22c288b6b70c",
+    "label": "ransomware",
+    "family": "DragonForce",
+    "args": [],
+    "duration_sec": 60,
+    "archive_password": "infected",
+    "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\ransomware\\dragonforce",
+    "detonation_cwd": "C:\\Users\\admin_ansible\\Documents\\snapshot_payload_100x30"
+  },
+  {
+    "sample_id": "dragonforce_01f1e82d4c2b04a4652348fb18bb480396db2229c4fd22d2be1ea58e6bf4a570",
+    "archive": "01f1e82d4c2b04a4652348fb18bb480396db2229c4fd22d2be1ea58e6bf4a570.zip",
+    "name": "dragonforce_01f1e82d4c2b04a4652348fb18bb480396db2229c4fd22d2be1ea58e6bf4a570",
+    "label": "ransomware",
+    "family": "DragonForce",
+    "args": [],
+    "duration_sec": 60,
+    "archive_password": "infected",
+    "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\ransomware\\dragonforce",
+    "detonation_cwd": "C:\\Users\\admin_ansible\\Documents\\snapshot_payload_100x30"
+  },
+  {
+    "sample_id": "dragonforce_24e8ef41ead6fc45d9a7ec2c306fd04373eaa93bbae0bd1551a10234574d0e07",
+    "archive": "24e8ef41ead6fc45d9a7ec2c306fd04373eaa93bbae0bd1551a10234574d0e07.zip",
+    "name": "dragonforce_24e8ef41ead6fc45d9a7ec2c306fd04373eaa93bbae0bd1551a10234574d0e07",
+    "label": "ransomware",
+    "family": "DragonForce",
+    "args": [],
+    "duration_sec": 60,
+    "archive_password": "infected",
+    "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\ransomware\\dragonforce",
+    "detonation_cwd": "C:\\Users\\admin_ansible\\Documents\\snapshot_payload_100x30"
+  },
+  {
+    "sample_id": "dragonforce_410db536a57c511b0ccac2639e0eb3320f303fc5c90242379ab43364c51ef321",
+    "archive": "410db536a57c511b0ccac2639e0eb3320f303fc5c90242379ab43364c51ef321.zip",
+    "name": "dragonforce_410db536a57c511b0ccac2639e0eb3320f303fc5c90242379ab43364c51ef321",
+    "label": "ransomware",
+    "family": "DragonForce",
+    "args": [],
+    "duration_sec": 60,
+    "archive_password": "infected",
+    "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\ransomware\\dragonforce",
+    "detonation_cwd": "C:\\Users\\admin_ansible\\Documents\\snapshot_payload_100x30"
+  },
+  {
+    "sample_id": "dragonforce_c844d02c91d5e6dc293de80085ad2f69b5c44bc46ec9fdaa4e3efbda062c871c",
+    "archive": "c844d02c91d5e6dc293de80085ad2f69b5c44bc46ec9fdaa4e3efbda062c871c.zip",
+    "name": "dragonforce_c844d02c91d5e6dc293de80085ad2f69b5c44bc46ec9fdaa4e3efbda062c871c",
+    "label": "ransomware",
+    "family": "DragonForce",
+    "args": [],
+    "duration_sec": 60,
+    "archive_password": "infected",
+    "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\ransomware\\dragonforce",
+    "detonation_cwd": "C:\\Users\\admin_ansible\\Documents\\snapshot_payload_100x30"
+  }
+]

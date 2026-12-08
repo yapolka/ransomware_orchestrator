@@ -1,0 +1,111 @@
+01:20:43 [INFO] Конфиг загружен из /home/p-tomilova/Vm_Orcestr/configs/vmware_config_a.json
+01:20:43 [INFO] test_plan загружен: 3 samples
+01:20:43 [INFO] --- Sample 1/3: venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404 ---
+01:20:43 [INFO] ============================================================
+01:20:43 [INFO] sample_id=venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404  run_id=17f6bcc6-df61-4a32-9e76-c668f7d4daf5
+01:20:43 [INFO] ============================================================
+01:20:43 [INFO] Откат VM к snapshot 'Snapshot 17' ...
+01:20:44 [INFO] Откат выполнен.
+01:20:44 [INFO] Запуск VM (nogui) ...
+01:20:45 [INFO] VM запущена. Ждём 40 сек начальной загрузки ...
+01:21:25 [INFO] Ожидание VMware Tools (timeout=600s) ...
+01:21:28 [INFO] VMware Tools готовы (попытка 1).
+01:21:31 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command New-Item -Path 'C:\runner' -ItemType Directory -Force | Out-Null
+01:21:33 [INFO] Директория в guest создана: C:\runner
+01:21:33 [INFO] Конфиг: sample_id=venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404 duration=60s post_kill=30s vm_label=vm_a_5min
+01:21:33 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/tmp/_tmp_run_config_17f6bcc6-df61-4a32-9e76-c668f7d4daf5.json  ->  C:\runner\single_run_config.json
+01:21:34 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/guest_runner_poc.py  ->  C:\runner\guest_runner_poc.py
+01:21:34 [INFO] Свежий guest_runner скопирован в VM.
+01:21:34 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command Start-Process -FilePath 'C:\Python311\python.exe' -ArgumentList @('C:\runner\guest_runner_poc.py','--config','C:\runner\single_run_config.json') -NoNewWindow -RedirectStandardOutput 'C:\runner\runner_stdout_17f6bcc6-df61-4a32-9e76-c668f7d4daf5.log' -RedirectStandardError 'C:\runner\runner_stderr_17f6bcc6-df61-4a32-9e76-c668f7d4daf5.log'
+01:21:36 [INFO] guest_runner запущен. Ждём READY_FOR_PULL ...
+01:21:44 [WARNING] Диагностика: python.exe НЕ найден в процессах!
+01:21:44 [INFO] Ожидание READY_FOR_PULL.json (timeout=600s) ...
+01:21:45 [INFO] READY_FOR_PULL.json найден!
+01:21:45 [INFO] Папка прогона: /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/17f6bcc6-df61-4a32-9e76-c668f7d4daf5
+01:21:46 [INFO] Guest -> Host: C:\traces\17f6bcc6-df61-4a32-9e76-c668f7d4daf5\metadata.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/17f6bcc6-df61-4a32-9e76-c668f7d4daf5/metadata.json
+01:21:47 [INFO]   OK: metadata.json → 17f6bcc6-df61-4a32-9e76-c668f7d4daf5/
+01:21:48 [INFO] Guest -> Host: C:\traces\17f6bcc6-df61-4a32-9e76-c668f7d4daf5\smoke_test.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/17f6bcc6-df61-4a32-9e76-c668f7d4daf5/smoke_test.json
+01:21:49 [INFO]   OK: smoke_test.json → 17f6bcc6-df61-4a32-9e76-c668f7d4daf5/
+01:21:50 [INFO] Guest -> Host: C:\traces\17f6bcc6-df61-4a32-9e76-c668f7d4daf5\READY_FOR_PULL.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/17f6bcc6-df61-4a32-9e76-c668f7d4daf5/READY_FOR_PULL.json
+01:21:51 [INFO]   OK: READY_FOR_PULL.json → 17f6bcc6-df61-4a32-9e76-c668f7d4daf5/
+01:21:52 [INFO] Guest -> Host: C:\traces\17f6bcc6-df61-4a32-9e76-c668f7d4daf5\guest_runner.log  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/17f6bcc6-df61-4a32-9e76-c668f7d4daf5/guest_runner.log
+01:21:53 [INFO]   OK: guest_runner.log → 17f6bcc6-df61-4a32-9e76-c668f7d4daf5/
+01:21:54 [INFO] Guest -> Host: C:\traces\17f6bcc6-df61-4a32-9e76-c668f7d4daf5\markers.jsonl  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/17f6bcc6-df61-4a32-9e76-c668f7d4daf5/trace/markers.jsonl
+01:21:55 [INFO]   OK: markers.jsonl → trace/
+01:21:56 [WARNING]   MISSING: venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404_trace.xml
+01:21:56 [INFO] Pull завершён: 5/6 файлов.
+01:21:56 [INFO] Артефакты сохранены: /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/17f6bcc6-df61-4a32-9e76-c668f7d4daf5
+01:21:56 [INFO] Пропускаю xml_to_txt: trace.xml слишком мал (0 bytes)
+01:21:56 [INFO] Выключение VM (hard) ...
+01:21:57 [INFO] VM выключена.
+01:21:57 [INFO] Обнаружено 3 недостающих файлов, пробую disk-rescue...
+01:21:57 [INFO] disk-rescue: диск смонтирован (/tmp/vm_rescue_2fhy2v88), забираю 3 файл(ов)...
+01:21:57 [WARNING] disk-rescue: C:\runner\runner_stdout_17f6bcc6-df61-4a32-9e76-c668f7d4daf5.log не найден и на диске
+01:21:57 [WARNING] disk-rescue: C:\runner\runner_stderr_17f6bcc6-df61-4a32-9e76-c668f7d4daf5.log не найден и на диске
+01:21:57 [WARNING] disk-rescue: C:\traces\17f6bcc6-df61-4a32-9e76-c668f7d4daf5\venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404_trace.xml не найден и на диске
+01:21:57 [INFO] --- Sample 2/3: HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428 ---
+01:21:57 [INFO] ============================================================
+01:21:57 [INFO] sample_id=HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428  run_id=15f8273b-1bbb-406a-b3d1-d16f8c088cda
+01:21:57 [INFO] ============================================================
+01:21:57 [INFO] Откат VM к snapshot 'Snapshot 17' ...
+01:21:57 [INFO] Откат выполнен.
+01:21:57 [INFO] Запуск VM (nogui) ...
+01:21:58 [INFO] VM запущена. Ждём 40 сек начальной загрузки ...
+01:22:38 [INFO] Ожидание VMware Tools (timeout=600s) ...
+01:22:41 [INFO] VMware Tools готовы (попытка 1).
+01:22:44 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command New-Item -Path 'C:\runner' -ItemType Directory -Force | Out-Null
+01:22:46 [INFO] Директория в guest создана: C:\runner
+01:22:46 [INFO] Конфиг: sample_id=HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428 duration=60s post_kill=30s vm_label=vm_a_5min
+01:22:46 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/tmp/_tmp_run_config_15f8273b-1bbb-406a-b3d1-d16f8c088cda.json  ->  C:\runner\single_run_config.json
+01:22:47 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/guest_runner_poc.py  ->  C:\runner\guest_runner_poc.py
+01:22:48 [INFO] Свежий guest_runner скопирован в VM.
+01:22:48 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command Start-Process -FilePath 'C:\Python311\python.exe' -ArgumentList @('C:\runner\guest_runner_poc.py','--config','C:\runner\single_run_config.json') -NoNewWindow -RedirectStandardOutput 'C:\runner\runner_stdout_15f8273b-1bbb-406a-b3d1-d16f8c088cda.log' -RedirectStandardError 'C:\runner\runner_stderr_15f8273b-1bbb-406a-b3d1-d16f8c088cda.log'
+01:22:50 [INFO] guest_runner запущен. Ждём READY_FOR_PULL ...
+01:22:59 [INFO] Диагностика: python.exe в процессах ✓
+01:22:59 [INFO] Ожидание READY_FOR_PULL.json (timeout=600s) ...
+01:23:31 [INFO] Ждём READY_FOR_PULL ... (осталось ~568s)
+01:23:49 [INFO] READY_FOR_PULL.json найден!
+01:23:49 [INFO] Папка прогона: /home/p-tomilova/sns_runs/vm_a_5min/HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428/15f8273b-1bbb-406a-b3d1-d16f8c088cda
+01:23:50 [INFO] Guest -> Host: C:\traces\15f8273b-1bbb-406a-b3d1-d16f8c088cda\metadata.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428/15f8273b-1bbb-406a-b3d1-d16f8c088cda/metadata.json
+01:23:51 [INFO]   OK: metadata.json → 15f8273b-1bbb-406a-b3d1-d16f8c088cda/
+01:23:52 [INFO] Guest -> Host: C:\traces\15f8273b-1bbb-406a-b3d1-d16f8c088cda\smoke_test.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428/15f8273b-1bbb-406a-b3d1-d16f8c088cda/smoke_test.json
+01:23:53 [INFO]   OK: smoke_test.json → 15f8273b-1bbb-406a-b3d1-d16f8c088cda/
+01:23:54 [INFO] Guest -> Host: C:\traces\15f8273b-1bbb-406a-b3d1-d16f8c088cda\READY_FOR_PULL.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428/15f8273b-1bbb-406a-b3d1-d16f8c088cda/READY_FOR_PULL.json
+01:23:55 [INFO]   OK: READY_FOR_PULL.json → 15f8273b-1bbb-406a-b3d1-d16f8c088cda/
+01:23:56 [INFO] Guest -> Host: C:\traces\15f8273b-1bbb-406a-b3d1-d16f8c088cda\guest_runner.log  ->  /home/p-tomilova/sns_runs/vm_a_5min/HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428/15f8273b-1bbb-406a-b3d1-d16f8c088cda/guest_runner.log
+01:23:57 [INFO]   OK: guest_runner.log → 15f8273b-1bbb-406a-b3d1-d16f8c088cda/
+01:23:58 [INFO] Guest -> Host: C:\traces\15f8273b-1bbb-406a-b3d1-d16f8c088cda\markers.jsonl  ->  /home/p-tomilova/sns_runs/vm_a_5min/HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428/15f8273b-1bbb-406a-b3d1-d16f8c088cda/trace/markers.jsonl
+01:23:59 [INFO]   OK: markers.jsonl → trace/
+01:24:00 [INFO] Guest -> Host: C:\traces\15f8273b-1bbb-406a-b3d1-d16f8c088cda\HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428_trace.xml  ->  /home/p-tomilova/sns_runs/vm_a_5min/HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428/15f8273b-1bbb-406a-b3d1-d16f8c088cda/trace/HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428_trace.xml
+01:24:01 [INFO]   OK: HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428_trace.xml → trace/
+01:24:01 [INFO] Pull завершён: 6/6 файлов.
+01:24:01 [INFO] XML trace (по маркерам): 24491 bytes
+01:24:01 [INFO] Артефакты сохранены: /home/p-tomilova/sns_runs/vm_a_5min/HellCat_6924479c42b3732e0d57b34714b7210e14655ee1ca570ae4aab1d90c3f6c6428/15f8273b-1bbb-406a-b3d1-d16f8c088cda
+01:24:01 [INFO] events.txt создан: 6524 bytes
+01:24:01 [INFO] Выключение VM (hard) ...
+01:24:01 [INFO] VM выключена.
+01:24:01 [INFO] Обнаружено 2 недостающих файлов, пробую disk-rescue...
+01:24:02 [INFO] disk-rescue: диск смонтирован (/tmp/vm_rescue_fw814jn2), забираю 2 файл(ов)...
+01:24:02 [INFO] disk-rescue: восстановлен runner_stdout_15f8273b-1bbb-406a-b3d1-d16f8c088cda.log (0 bytes)
+01:24:02 [INFO] disk-rescue: восстановлен runner_stderr_15f8273b-1bbb-406a-b3d1-d16f8c088cda.log (5176 bytes)
+01:24:02 [INFO] --- Sample 3/3: HellCat_b8e71845cc8ccd668a3436d1952a6c57649974bb8399e599dc33afc4c0843be7 ---
+01:24:02 [INFO] ============================================================
+01:24:02 [INFO] sample_id=HellCat_b8e71845cc8ccd668a3436d1952a6c57649974bb8399e599dc33afc4c0843be7  run_id=6d1ed77e-1c99-40ab-9b9f-82628a6c87bf
+01:24:02 [INFO] ============================================================
+01:24:02 [INFO] Откат VM к snapshot 'Snapshot 17' ...
+01:24:02 [INFO] Откат выполнен.
+01:24:02 [INFO] Запуск VM (nogui) ...
+01:24:03 [INFO] VM запущена. Ждём 40 сек начальной загрузки ...
+01:24:43 [INFO] Ожидание VMware Tools (timeout=600s) ...
+01:24:46 [INFO] VMware Tools готовы (попытка 1).
+01:24:49 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command New-Item -Path 'C:\runner' -ItemType Directory -Force | Out-Null
+01:24:51 [INFO] Директория в guest создана: C:\runner
+01:24:51 [INFO] Конфиг: sample_id=HellCat_b8e71845cc8ccd668a3436d1952a6c57649974bb8399e599dc33afc4c0843be7 duration=600s post_kill=30s vm_label=vm_a_5min
+01:24:51 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/tmp/_tmp_run_config_6d1ed77e-1c99-40ab-9b9f-82628a6c87bf.json  ->  C:\runner\single_run_config.json
+01:24:52 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/guest_runner_poc.py  ->  C:\runner\guest_runner_poc.py
+01:24:53 [INFO] Свежий guest_runner скопирован в VM.
+01:24:53 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command Start-Process -FilePath 'C:\Python311\python.exe' -ArgumentList @('C:\runner\guest_runner_poc.py','--config','C:\runner\single_run_config.json') -NoNewWindow -RedirectStandardOutput 'C:\runner\runner_stdout_6d1ed77e-1c99-40ab-9b9f-82628a6c87bf.log' -RedirectStandardError 'C:\runner\runner_stderr_6d1ed77e-1c99-40ab-9b9f-82628a6c87bf.log'
+01:24:55 [INFO] guest_runner запущен. Ждём READY_FOR_PULL ...
+01:25:03 [INFO] Диагностика: python.exe в процессах ✓
+01:25:03 [INFO] Ожидание READY_FOR_PULL.json (timeout=600s) ...
+01:25:34 [INFO] Ждём READY_FOR_PULL ... (осталось ~569s)

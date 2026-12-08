@@ -1,0 +1,175 @@
+12:02:18 [INFO] Конфиг загружен из /home/p-tomilova/Vm_Orcestr/configs/vmware_config_a.json
+12:02:18 [INFO] test_plan загружен: 4 samples
+12:02:18 [INFO] --- Sample 1/4: BlackBastaRansomware_f039eaaced72618eaba699d2985f9e10d252ac5fe85d609c217b45bc8c3614f4 ---
+12:02:18 [INFO] ============================================================
+12:02:18 [INFO] sample_id=BlackBastaRansomware_f039eaaced72618eaba699d2985f9e10d252ac5fe85d609c217b45bc8c3614f4  run_id=36c155fc-4037-49f9-9f70-457614a53763
+12:02:18 [INFO] ============================================================
+12:02:18 [INFO] Откат VM к snapshot 'Snapshot 18' ...
+12:02:19 [INFO] Откат выполнен.
+12:02:19 [INFO] Запуск VM (nogui) ...
+12:02:20 [INFO] VM запущена. Ждём 40 сек начальной загрузки ...
+12:03:00 [INFO] Ожидание VMware Tools (timeout=600s) ...
+12:03:03 [INFO] VMware Tools готовы (попытка 1).
+12:03:06 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command New-Item -Path 'C:\runner' -ItemType Directory -Force | Out-Null
+12:03:08 [INFO] Директория в guest создана: C:\runner
+12:03:08 [INFO] Конфиг: sample_id=BlackBastaRansomware_f039eaaced72618eaba699d2985f9e10d252ac5fe85d609c217b45bc8c3614f4 duration=90s post_kill=30s vm_label=vm_a_5min
+12:03:08 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/tmp/_tmp_run_config_36c155fc-4037-49f9-9f70-457614a53763.json  ->  C:\runner\single_run_config.json
+12:03:09 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/guest_runner_poc.py  ->  C:\runner\guest_runner_poc.py
+12:03:10 [INFO] Свежий guest_runner скопирован в VM.
+12:03:10 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command Start-Process -FilePath 'C:\Python311\python.exe' -ArgumentList @('C:\runner\guest_runner_poc.py','--config','C:\runner\single_run_config.json') -NoNewWindow -RedirectStandardOutput 'C:\runner\runner_stdout_36c155fc-4037-49f9-9f70-457614a53763.log' -RedirectStandardError 'C:\runner\runner_stderr_36c155fc-4037-49f9-9f70-457614a53763.log'
+12:03:12 [INFO] guest_runner запущен. Ждём READY_FOR_PULL ...
+12:03:19 [WARNING] Диагностика: python.exe НЕ найден в процессах!
+12:03:19 [INFO] Ожидание READY_FOR_PULL.json (timeout=600s) ...
+12:03:21 [INFO] READY_FOR_PULL.json найден!
+12:03:21 [INFO] Папка прогона: /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_f039eaaced72618eaba699d2985f9e10d252ac5fe85d609c217b45bc8c3614f4/36c155fc-4037-49f9-9f70-457614a53763
+12:03:22 [INFO] Guest -> Host: C:\traces\36c155fc-4037-49f9-9f70-457614a53763\metadata.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_f039eaaced72618eaba699d2985f9e10d252ac5fe85d609c217b45bc8c3614f4/36c155fc-4037-49f9-9f70-457614a53763/metadata.json
+12:03:23 [INFO]   OK: metadata.json → 36c155fc-4037-49f9-9f70-457614a53763/
+12:03:24 [INFO] Guest -> Host: C:\traces\36c155fc-4037-49f9-9f70-457614a53763\smoke_test.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_f039eaaced72618eaba699d2985f9e10d252ac5fe85d609c217b45bc8c3614f4/36c155fc-4037-49f9-9f70-457614a53763/smoke_test.json
+12:03:25 [INFO]   OK: smoke_test.json → 36c155fc-4037-49f9-9f70-457614a53763/
+12:03:26 [INFO] Guest -> Host: C:\traces\36c155fc-4037-49f9-9f70-457614a53763\READY_FOR_PULL.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_f039eaaced72618eaba699d2985f9e10d252ac5fe85d609c217b45bc8c3614f4/36c155fc-4037-49f9-9f70-457614a53763/READY_FOR_PULL.json
+12:03:27 [INFO]   OK: READY_FOR_PULL.json → 36c155fc-4037-49f9-9f70-457614a53763/
+12:03:28 [INFO] Guest -> Host: C:\traces\36c155fc-4037-49f9-9f70-457614a53763\guest_runner.log  ->  /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_f039eaaced72618eaba699d2985f9e10d252ac5fe85d609c217b45bc8c3614f4/36c155fc-4037-49f9-9f70-457614a53763/guest_runner.log
+12:03:29 [INFO]   OK: guest_runner.log → 36c155fc-4037-49f9-9f70-457614a53763/
+12:03:30 [INFO] Guest -> Host: C:\traces\36c155fc-4037-49f9-9f70-457614a53763\markers.jsonl  ->  /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_f039eaaced72618eaba699d2985f9e10d252ac5fe85d609c217b45bc8c3614f4/36c155fc-4037-49f9-9f70-457614a53763/trace/markers.jsonl
+12:03:31 [INFO]   OK: markers.jsonl → trace/
+12:03:32 [WARNING]   MISSING: BlackBastaRansomware_f039eaaced72618eaba699d2985f9e10d252ac5fe85d609c217b45bc8c3614f4_trace.xml
+12:03:32 [INFO] Pull завершён: 5/6 файлов.
+12:03:32 [INFO] Артефакты сохранены: /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_f039eaaced72618eaba699d2985f9e10d252ac5fe85d609c217b45bc8c3614f4/36c155fc-4037-49f9-9f70-457614a53763
+12:03:32 [INFO] Пропускаю xml_to_txt: trace.xml слишком мал (0 bytes)
+12:03:32 [INFO] Выключение VM (hard) ...
+12:03:33 [INFO] VM выключена.
+12:03:33 [INFO] Обнаружено 3 недостающих файлов, пробую disk-rescue...
+12:03:33 [INFO] disk-rescue: диск смонтирован (/tmp/vm_rescue_n4baxduw), забираю 3 файл(ов)...
+12:03:33 [WARNING] disk-rescue: C:\runner\runner_stdout_36c155fc-4037-49f9-9f70-457614a53763.log не найден и на диске
+12:03:33 [WARNING] disk-rescue: C:\runner\runner_stderr_36c155fc-4037-49f9-9f70-457614a53763.log не найден и на диске
+12:03:33 [WARNING] disk-rescue: C:\traces\36c155fc-4037-49f9-9f70-457614a53763\BlackBastaRansomware_f039eaaced72618eaba699d2985f9e10d252ac5fe85d609c217b45bc8c3614f4_trace.xml не найден и на диске
+12:03:33 [INFO] --- Sample 2/4: BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f ---
+12:03:33 [INFO] ============================================================
+12:03:33 [INFO] sample_id=BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f  run_id=3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab
+12:03:33 [INFO] ============================================================
+12:03:33 [INFO] Откат VM к snapshot 'Snapshot 18' ...
+12:03:33 [INFO] Откат выполнен.
+12:03:33 [INFO] Запуск VM (nogui) ...
+12:03:34 [INFO] VM запущена. Ждём 40 сек начальной загрузки ...
+12:04:14 [INFO] Ожидание VMware Tools (timeout=600s) ...
+12:04:18 [INFO] VMware Tools готовы (попытка 1).
+12:04:21 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command New-Item -Path 'C:\runner' -ItemType Directory -Force | Out-Null
+12:04:23 [INFO] Директория в guest создана: C:\runner
+12:04:23 [INFO] Конфиг: sample_id=BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f duration=60s post_kill=30s vm_label=vm_a_5min
+12:04:23 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/tmp/_tmp_run_config_3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab.json  ->  C:\runner\single_run_config.json
+12:04:24 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/guest_runner_poc.py  ->  C:\runner\guest_runner_poc.py
+12:04:25 [INFO] Свежий guest_runner скопирован в VM.
+12:04:25 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command Start-Process -FilePath 'C:\Python311\python.exe' -ArgumentList @('C:\runner\guest_runner_poc.py','--config','C:\runner\single_run_config.json') -NoNewWindow -RedirectStandardOutput 'C:\runner\runner_stdout_3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab.log' -RedirectStandardError 'C:\runner\runner_stderr_3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab.log'
+12:04:27 [INFO] guest_runner запущен. Ждём READY_FOR_PULL ...
+12:04:35 [WARNING] Диагностика: python.exe НЕ найден в процессах!
+12:04:35 [INFO] Ожидание READY_FOR_PULL.json (timeout=600s) ...
+12:04:36 [INFO] READY_FOR_PULL.json найден!
+12:04:36 [INFO] Папка прогона: /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f/3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab
+12:04:37 [INFO] Guest -> Host: C:\traces\3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab\metadata.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f/3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab/metadata.json
+12:04:38 [INFO]   OK: metadata.json → 3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab/
+12:04:40 [INFO] Guest -> Host: C:\traces\3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab\smoke_test.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f/3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab/smoke_test.json
+12:04:40 [INFO]   OK: smoke_test.json → 3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab/
+12:04:42 [INFO] Guest -> Host: C:\traces\3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab\READY_FOR_PULL.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f/3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab/READY_FOR_PULL.json
+12:04:42 [INFO]   OK: READY_FOR_PULL.json → 3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab/
+12:04:44 [INFO] Guest -> Host: C:\traces\3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab\guest_runner.log  ->  /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f/3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab/guest_runner.log
+12:04:44 [INFO]   OK: guest_runner.log → 3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab/
+12:04:46 [INFO] Guest -> Host: C:\traces\3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab\markers.jsonl  ->  /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f/3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab/trace/markers.jsonl
+12:04:47 [INFO]   OK: markers.jsonl → trace/
+12:04:48 [WARNING]   MISSING: BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f_trace.xml
+12:04:48 [INFO] Pull завершён: 5/6 файлов.
+12:04:48 [INFO] Артефакты сохранены: /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f/3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab
+12:04:48 [INFO] Пропускаю xml_to_txt: trace.xml слишком мал (0 bytes)
+12:04:48 [INFO] Выключение VM (hard) ...
+12:04:48 [INFO] VM выключена.
+12:04:48 [INFO] Обнаружено 3 недостающих файлов, пробую disk-rescue...
+12:04:49 [INFO] disk-rescue: диск смонтирован (/tmp/vm_rescue_g64mlza5), забираю 3 файл(ов)...
+12:04:49 [WARNING] disk-rescue: C:\runner\runner_stdout_3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab.log не найден и на диске
+12:04:49 [WARNING] disk-rescue: C:\runner\runner_stderr_3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab.log не найден и на диске
+12:04:49 [WARNING] disk-rescue: C:\traces\3da1dc6f-ea72-4f34-a4db-7f9f3873d8ab\BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f_trace.xml не найден и на диске
+12:04:49 [INFO] --- Sample 3/4: venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a ---
+12:04:49 [INFO] ============================================================
+12:04:49 [INFO] sample_id=venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a  run_id=796ef95a-93e9-4cd4-8731-7ac84a33c7ed
+12:04:49 [INFO] ============================================================
+12:04:49 [INFO] Откат VM к snapshot 'Snapshot 18' ...
+12:04:49 [INFO] Откат выполнен.
+12:04:49 [INFO] Запуск VM (nogui) ...
+12:04:50 [INFO] VM запущена. Ждём 40 сек начальной загрузки ...
+12:05:30 [INFO] Ожидание VMware Tools (timeout=600s) ...
+12:05:33 [INFO] VMware Tools готовы (попытка 1).
+12:05:36 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command New-Item -Path 'C:\runner' -ItemType Directory -Force | Out-Null
+12:05:38 [INFO] Директория в guest создана: C:\runner
+12:05:38 [INFO] Конфиг: sample_id=venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a duration=120s post_kill=30s vm_label=vm_a_5min
+12:05:38 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/tmp/_tmp_run_config_796ef95a-93e9-4cd4-8731-7ac84a33c7ed.json  ->  C:\runner\single_run_config.json
+12:05:39 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/guest_runner_poc.py  ->  C:\runner\guest_runner_poc.py
+12:05:40 [INFO] Свежий guest_runner скопирован в VM.
+12:05:40 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command Start-Process -FilePath 'C:\Python311\python.exe' -ArgumentList @('C:\runner\guest_runner_poc.py','--config','C:\runner\single_run_config.json') -NoNewWindow -RedirectStandardOutput 'C:\runner\runner_stdout_796ef95a-93e9-4cd4-8731-7ac84a33c7ed.log' -RedirectStandardError 'C:\runner\runner_stderr_796ef95a-93e9-4cd4-8731-7ac84a33c7ed.log'
+12:05:42 [INFO] guest_runner запущен. Ждём READY_FOR_PULL ...
+12:05:50 [WARNING] Диагностика: python.exe НЕ найден в процессах!
+12:05:50 [INFO] Ожидание READY_FOR_PULL.json (timeout=600s) ...
+12:05:51 [INFO] READY_FOR_PULL.json найден!
+12:05:51 [INFO] Папка прогона: /home/p-tomilova/sns_runs/vm_a_5min/venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a/796ef95a-93e9-4cd4-8731-7ac84a33c7ed
+12:05:53 [INFO] Guest -> Host: C:\traces\796ef95a-93e9-4cd4-8731-7ac84a33c7ed\metadata.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a/796ef95a-93e9-4cd4-8731-7ac84a33c7ed/metadata.json
+12:05:53 [INFO]   OK: metadata.json → 796ef95a-93e9-4cd4-8731-7ac84a33c7ed/
+12:05:55 [INFO] Guest -> Host: C:\traces\796ef95a-93e9-4cd4-8731-7ac84a33c7ed\smoke_test.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a/796ef95a-93e9-4cd4-8731-7ac84a33c7ed/smoke_test.json
+12:05:55 [INFO]   OK: smoke_test.json → 796ef95a-93e9-4cd4-8731-7ac84a33c7ed/
+12:05:56 [INFO] Guest -> Host: C:\traces\796ef95a-93e9-4cd4-8731-7ac84a33c7ed\READY_FOR_PULL.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a/796ef95a-93e9-4cd4-8731-7ac84a33c7ed/READY_FOR_PULL.json
+12:05:57 [INFO]   OK: READY_FOR_PULL.json → 796ef95a-93e9-4cd4-8731-7ac84a33c7ed/
+12:05:58 [INFO] Guest -> Host: C:\traces\796ef95a-93e9-4cd4-8731-7ac84a33c7ed\guest_runner.log  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a/796ef95a-93e9-4cd4-8731-7ac84a33c7ed/guest_runner.log
+12:05:59 [INFO]   OK: guest_runner.log → 796ef95a-93e9-4cd4-8731-7ac84a33c7ed/
+12:06:00 [INFO] Guest -> Host: C:\traces\796ef95a-93e9-4cd4-8731-7ac84a33c7ed\markers.jsonl  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a/796ef95a-93e9-4cd4-8731-7ac84a33c7ed/trace/markers.jsonl
+12:06:01 [INFO]   OK: markers.jsonl → trace/
+12:06:02 [WARNING]   MISSING: venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a_trace.xml
+12:06:02 [INFO] Pull завершён: 5/6 файлов.
+12:06:02 [INFO] Артефакты сохранены: /home/p-tomilova/sns_runs/vm_a_5min/venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a/796ef95a-93e9-4cd4-8731-7ac84a33c7ed
+12:06:02 [INFO] Пропускаю xml_to_txt: trace.xml слишком мал (0 bytes)
+12:06:02 [INFO] Выключение VM (hard) ...
+12:06:03 [INFO] VM выключена.
+12:06:03 [INFO] Обнаружено 3 недостающих файлов, пробую disk-rescue...
+12:06:03 [INFO] disk-rescue: диск смонтирован (/tmp/vm_rescue_i_ue73ti), забираю 3 файл(ов)...
+12:06:03 [INFO] disk-rescue: восстановлен runner_stdout_796ef95a-93e9-4cd4-8731-7ac84a33c7ed.log (0 bytes)
+12:06:03 [INFO] disk-rescue: восстановлен runner_stderr_796ef95a-93e9-4cd4-8731-7ac84a33c7ed.log (1424 bytes)
+12:06:03 [WARNING] disk-rescue: C:\traces\796ef95a-93e9-4cd4-8731-7ac84a33c7ed\venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a_trace.xml не найден и на диске
+12:06:03 [INFO] --- Sample 4/4: venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404 ---
+12:06:03 [INFO] ============================================================
+12:06:03 [INFO] sample_id=venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404  run_id=9dd23f91-6c3f-434e-b439-e706e23ccc4f
+12:06:03 [INFO] ============================================================
+12:06:03 [INFO] Откат VM к snapshot 'Snapshot 18' ...
+12:06:03 [INFO] Откат выполнен.
+12:06:03 [INFO] Запуск VM (nogui) ...
+12:06:04 [INFO] VM запущена. Ждём 40 сек начальной загрузки ...
+12:06:44 [INFO] Ожидание VMware Tools (timeout=600s) ...
+12:06:47 [INFO] VMware Tools готовы (попытка 1).
+12:06:50 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command New-Item -Path 'C:\runner' -ItemType Directory -Force | Out-Null
+12:06:52 [INFO] Директория в guest создана: C:\runner
+12:06:52 [INFO] Конфиг: sample_id=venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404 duration=60s post_kill=30s vm_label=vm_a_5min
+12:06:52 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/tmp/_tmp_run_config_9dd23f91-6c3f-434e-b439-e706e23ccc4f.json  ->  C:\runner\single_run_config.json
+12:06:53 [INFO] Host -> Guest: /home/p-tomilova/Vm_Orcestr/src/guest_runner_poc.py  ->  C:\runner\guest_runner_poc.py
+12:06:54 [INFO] Свежий guest_runner скопирован в VM.
+12:06:54 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command Start-Process -FilePath 'C:\Python311\python.exe' -ArgumentList @('C:\runner\guest_runner_poc.py','--config','C:\runner\single_run_config.json') -NoNewWindow -RedirectStandardOutput 'C:\runner\runner_stdout_9dd23f91-6c3f-434e-b439-e706e23ccc4f.log' -RedirectStandardError 'C:\runner\runner_stderr_9dd23f91-6c3f-434e-b439-e706e23ccc4f.log'
+12:06:56 [INFO] guest_runner запущен. Ждём READY_FOR_PULL ...
+12:07:04 [WARNING] Диагностика: python.exe НЕ найден в процессах!
+12:07:04 [INFO] Ожидание READY_FOR_PULL.json (timeout=600s) ...
+12:07:05 [INFO] READY_FOR_PULL.json найден!
+12:07:05 [INFO] Папка прогона: /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/9dd23f91-6c3f-434e-b439-e706e23ccc4f
+12:07:06 [INFO] Guest -> Host: C:\traces\9dd23f91-6c3f-434e-b439-e706e23ccc4f\metadata.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/9dd23f91-6c3f-434e-b439-e706e23ccc4f/metadata.json
+12:07:07 [INFO]   OK: metadata.json → 9dd23f91-6c3f-434e-b439-e706e23ccc4f/
+12:07:08 [INFO] Guest -> Host: C:\traces\9dd23f91-6c3f-434e-b439-e706e23ccc4f\smoke_test.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/9dd23f91-6c3f-434e-b439-e706e23ccc4f/smoke_test.json
+12:07:09 [INFO]   OK: smoke_test.json → 9dd23f91-6c3f-434e-b439-e706e23ccc4f/
+12:07:10 [INFO] Guest -> Host: C:\traces\9dd23f91-6c3f-434e-b439-e706e23ccc4f\READY_FOR_PULL.json  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/9dd23f91-6c3f-434e-b439-e706e23ccc4f/READY_FOR_PULL.json
+12:07:11 [INFO]   OK: READY_FOR_PULL.json → 9dd23f91-6c3f-434e-b439-e706e23ccc4f/
+12:07:12 [INFO] Guest -> Host: C:\traces\9dd23f91-6c3f-434e-b439-e706e23ccc4f\guest_runner.log  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/9dd23f91-6c3f-434e-b439-e706e23ccc4f/guest_runner.log
+12:07:13 [INFO]   OK: guest_runner.log → 9dd23f91-6c3f-434e-b439-e706e23ccc4f/
+12:07:14 [INFO] Guest -> Host: C:\traces\9dd23f91-6c3f-434e-b439-e706e23ccc4f\markers.jsonl  ->  /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/9dd23f91-6c3f-434e-b439-e706e23ccc4f/trace/markers.jsonl
+12:07:15 [INFO]   OK: markers.jsonl → trace/
+12:07:16 [WARNING]   MISSING: venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404_trace.xml
+12:07:16 [INFO] Pull завершён: 5/6 файлов.
+12:07:16 [INFO] Артефакты сохранены: /home/p-tomilova/sns_runs/vm_a_5min/venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404/9dd23f91-6c3f-434e-b439-e706e23ccc4f
+12:07:16 [INFO] Пропускаю xml_to_txt: trace.xml слишком мал (0 bytes)
+12:07:16 [INFO] Выключение VM (hard) ...
+12:07:17 [INFO] VM выключена.
+12:07:17 [INFO] Обнаружено 3 недостающих файлов, пробую disk-rescue...
+12:07:17 [INFO] disk-rescue: диск смонтирован (/tmp/vm_rescue_xf43ohzt), забираю 3 файл(ов)...
+12:07:17 [WARNING] disk-rescue: C:\runner\runner_stdout_9dd23f91-6c3f-434e-b439-e706e23ccc4f.log не найден и на диске
+12:07:17 [WARNING] disk-rescue: C:\runner\runner_stderr_9dd23f91-6c3f-434e-b439-e706e23ccc4f.log не найден и на диске
+12:07:17 [WARNING] disk-rescue: C:\traces\9dd23f91-6c3f-434e-b439-e706e23ccc4f\venus_6a52b9cd66ae94e8d27eb0bc3a63e6bd2c3ba6903637533a554d786e00af2404_trace.xml не найден и на диске
+12:07:17 [INFO] Batch завершён: 4/4 успешно. Manifest: /home/p-tomilova/sns_runs/batch_manifest.json

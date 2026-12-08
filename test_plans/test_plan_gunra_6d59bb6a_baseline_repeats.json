@@ -1,0 +1,90 @@
+{
+  "_notes": [
+    "Повторные прогоны gunra_6d59bb6a ТОЛЬКО тем способом, который уже ДВАЖДЫ",
+    "подтверждённо сработал -- обычный CreateProcessW/SUSPENDED (baseline,",
+    "launch_method не указан -- используется дефолт). Никаких экспериментов",
+    "с альтернативными методами запуска здесь нет -- это сбор данных для",
+    "датасета на уже подтверждённо рабочем пути, не диагностика.",
+    "",
+    "Подтверждено дважды: ~27-29с работы, полное шифрование C:, десятки тысяч",
+    "file_write событий (R3ADM3.txt по всем папкам).",
+    "",
+    "5 повторов, у каждого уникальный sample_id (суффикс _run1.._run5) --",
+    "результаты пишутся в отдельные папки на хосте и не затирают друг друга",
+    "(sns_runs/{vm_label}/{sample_id}/{run_id}/, путь зависит от sample_id).",
+    "",
+    "ПЕРЕД ЗАПУСКОМ -- ОБЯЗАТЕЛЬНО: ready_timeout в vmware_config_a.json",
+    "должен быть поднят минимум до 600-1200с. При duration_sec=60 полный",
+    "цикл (шифрование + post_kill + flush + копирование ETL + tracerpt +",
+    "фильтрация) занимает ~190с при текущем размере трассы (весь диск C:).",
+    "При ready_timeout=100 ЛЮБОЙ из этих прогонов будет убит хостом ДО того,",
+    "как guest_runner успеет отчитаться -- то есть именно то, что уже",
+    "происходило в прошлом батче с остальными 7 методами.",
+    "",
+    "duration_sec=60 достаточно (наблюдаемое время шифрования ~27-29с,",
+    "запас с хвостом на post_kill/поиск дропнутых артефактов).",
+    "",
+    "ПОСЛЕ ПРОГОНА -- смотреть в metadata.json каждого run_id:",
+    "  filter_stats.events_kept -- должно быть в районе 130-150 тыс.",
+    "  (сопоставимо с двумя предыдущими подтверждёнными прогонами)",
+    "  exit_reason -- должно быть 'completed', НЕ 'launch_failed_*'"
+  ],
+
+  "samples": [
+    {
+      "sample_id": "gunra_6d59bb6a_baseline_run1",
+      "archive": "6d59bb6a9874b9b03ce6ab998def5b93f68dadedccad9b14433840c2c5c3a34e.zip",
+      "name": "gunra_6d59bb6a_baseline_run1",
+      "label": "ransomware",
+      "family": "gunra",
+      "args": [],
+      "duration_sec": 60,
+      "archive_password": "infected",
+      "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\ransomware\\gunra"
+    },
+    {
+      "sample_id": "gunra_6d59bb6a_baseline_run2",
+      "archive": "6d59bb6a9874b9b03ce6ab998def5b93f68dadedccad9b14433840c2c5c3a34e.zip",
+      "name": "gunra_6d59bb6a_baseline_run2",
+      "label": "ransomware",
+      "family": "gunra",
+      "args": [],
+      "duration_sec": 60,
+      "archive_password": "infected",
+      "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\ransomware\\gunra"
+    },
+    {
+      "sample_id": "gunra_6d59bb6a_baseline_run3",
+      "archive": "6d59bb6a9874b9b03ce6ab998def5b93f68dadedccad9b14433840c2c5c3a34e.zip",
+      "name": "gunra_6d59bb6a_baseline_run3",
+      "label": "ransomware",
+      "family": "gunra",
+      "args": [],
+      "duration_sec": 60,
+      "archive_password": "infected",
+      "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\ransomware\\gunra"
+    },
+    {
+      "sample_id": "gunra_6d59bb6a_baseline_run4",
+      "archive": "6d59bb6a9874b9b03ce6ab998def5b93f68dadedccad9b14433840c2c5c3a34e.zip",
+      "name": "gunra_6d59bb6a_baseline_run4",
+      "label": "ransomware",
+      "family": "gunra",
+      "args": [],
+      "duration_sec": 60,
+      "archive_password": "infected",
+      "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\ransomware\\gunra"
+    },
+    {
+      "sample_id": "gunra_6d59bb6a_baseline_run5",
+      "archive": "6d59bb6a9874b9b03ce6ab998def5b93f68dadedccad9b14433840c2c5c3a34e.zip",
+      "name": "gunra_6d59bb6a_baseline_run5",
+      "label": "ransomware",
+      "family": "gunra",
+      "args": [],
+      "duration_sec": 60,
+      "archive_password": "infected",
+      "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\ransomware\\gunra"
+    }
+  ]
+}

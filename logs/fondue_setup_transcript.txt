@@ -1,0 +1,36 @@
+﻿=== fondue setup log, start 2026-08-04 23:49:43 ===
+[23:49:43] Log file: C:\Users\ADMIN_~1\AppData\Local\Temp\fondue_setup_transcript.txt
+[23:49:43] User: WIN10LTSC2021X6\admin_ansible
+[23:49:43] PowerShell version: 5.1.19041.7181
+[23:49:43] Current directory: C:\runner
+[23:49:43] OK, running as administrator.
+[23:49:43] --- Checking C:\runner ---
+[23:49:43] C:\runner exists.
+[23:49:43] C:\runner is writable.
+[23:49:43] --- Checking C:\FOD-Source ---
+[23:49:43] C:\FOD-Source created (empty -- copy sources\sxs from a matching Windows ISO here if you have one).
+[23:49:43] --- Setting registry HKLM:\SOFTWARE\Policies\Microsoft\Windows\Servicing ---
+[23:49:43] LocalSourcePath = C:\FOD-Source
+[23:49:43] RepairContentServerSource = 2
+[23:49:43] PreferWUFeaturesOnDemandOnDataSensitiveDevices = 0
+[23:49:43] --- Disabling wuauserv ---
+[23:49:43] wuauserv stopped and disabled.
+[23:49:43] --- Network adapter state ---
+[23:49:44] --- dism /online /get-features ---
+[23:49:45]   
+[23:49:45]   Cистема DISM
+[23:49:45]   Версия: 10.0.19041.3636
+[23:49:45]   
+[23:49:45]   Версия образа: 10.0.19044.7184
+[23:49:45]   
+[23:49:45]   Список компонентов для пакета : Microsoft-Windows-Foundation-Package~31bf3856ad364e35~amd64~~10.0.19041.1
+[23:49:45]   
+[23:49:45]   
+[23:49:45]   ------------------------------------------- | ------------------------------------
+[23:49:45]   Имя функции                                 | Состояние                           
+[23:49:45]   ------------------------------------------- | ------------------------------------
+[23:49:45]   TFTP                                        | Отключен                            
+[23:49:45]   LegacyComponents                            | Отключен                            
+[23:49:45]   DirectPlay                                  | Отключен                            
+[23:49:45] === DONE (no fatal exceptions) ===
+[23:49:45] === end of log ===

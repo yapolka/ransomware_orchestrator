@@ -1,0 +1,13 @@
+[
+  {
+    "sample_id": "akira_ccda8247360a85b6c076527e438a995757b6cdf5530f38e125915d31291c00d5",
+    "archive": "akira_ccda8247360a85b6c076527e438a995757b6cdf5530f38e125915d31291c00d5.7z",
+    "name": "akira_ccda8247360a85b6c076527e438a995757b6cdf5530f38e125915d31291c00d5",
+    "label": "ransomware",
+    "family": "Akira",
+    "args": [],
+    "duration_sec": 60,
+    "archive_password": "infected",
+    "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\malware_samples"
+  }
+]

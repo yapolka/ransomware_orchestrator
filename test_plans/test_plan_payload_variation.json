@@ -1,0 +1,154 @@
+{
+  "_notes": [
+    "Цель прогона: один большой смешанный payload (~3000 пользовательских файлов),",
+    "разложенный по трём папкам профиля (Documents/Downloads/Music), прогнанный по 4",
+    "сэмплам, которые уже подтверждённо дают чистую, непустую трассу (не BlackBasta —",
+    "см. blackbasta_manager_note.md). Дальше сравниваем windowed-фичи между собой:",
+    "насколько сильно дублируются окна внутри одного прогона и между сэмплами.",
+    "",
+    "ВАЖНО — что НЕ реализовано в текущем host_orchestrator_poc.py / guest_runner_poc.py:",
+    "поле \"workload.selection\" ниже описывает НАМЕРЕНИЕ (сколько файлов и в какие",
+    "папки разложить перед детонацией), но ни guest_runner_poc.py, ни",
+    "host_orchestrator_poc.py сейчас его не читают и не раскладывают файлы сами —",
+    "prepare_sample() только распаковывает архив шифровальщика, к payload-каталогам",
+    "он не прикасается. Значит раскладку 3000 файлов по Documents/Downloads/Music",
+    "нужно either (a) сделать частью clean-снапшота VM до отката, либо (b) написать",
+    "отдельный шаг подготовки (guest-side PowerShell/скрипт), который выполняется",
+    "после revert и до запуска guest_runner. Без этого шага все 4 прогона просто",
+    "используют то, что уже лежит в снапшоте сейчас — поле workload будет самодоку-",
+    "ментацией, а не рабочим механизмом. Уточните/подтвердите перед прогоном.",
+    "",
+    "duration_sec поднят с 60 до 180 — с прошлым (заметно меньшим) payload-ом Venus",
+    "и HellCat уже использовали весь 60-секундный лимит; с 3000 файлами велик риск",
+    "обрезать реальную активность по таймауту (тот же сценарий, что сломал",
+    "BlackBastaRansomware_fff). Если после первого прогона видно, что шифрование",
+    "укладывается заметно раньше — можно уменьшить обратно.",
+    "",
+    "Chaos и Onyx помечены allow_32bit_wow64=true: оба 32-bit/WOW64, но подтверждённо",
+    "дают полноценную трассу через инъекцию в svchost — это единственные два известных",
+    "сейчас исключения из общего правила «32-bit = блокируем детонацию»",
+    "(см. правку prepare_sample() в guest_runner_poc.py).",
+    "",
+    "sample_id у всех 4 записей — оригинальные (не повторы одного и того же сэмпла),",
+    "поэтому конфликта с host_orchestrator._pull_artifacts() нет: host_run_dir там",
+    "строится как HOST_OUTPUT_DIR/VM_LABEL/sample_id, то есть БЕЗ run_id в пути.",
+    "Если этот же payload-конфиг захочется повторить несколько раз ДЛЯ ОДНОГО И ТОГО",
+    "ЖЕ сэмпла (следующий шаг — многократные прогоны по Проблеме №1 брифа), давать",
+    "каждому повтору свой уникальный sample_id (например суффикс _run2, _run3) —",
+    "иначе результаты повторов будут затирать друг друга на хосте."
+  ],
+  "samples": [
+    {
+      "sample_id": "ChaosRansomware_954d8fcd6b74d76999f9ec033ca855ffdab6595be23039f03bc4c6017fa3932c",
+      "archive": "ChaosRansomware_954d8fcd6b74d76999f9ec033ca855ffdab6595be23039f03bc4c6017fa3932c.7z",
+      "name": "ChaosRansomware_954d8fcd6b74d76999f9ec033ca855ffdab6595be23039f03bc4c6017fa3932c_payload3000",
+      "label": "ransomware",
+      "family": "Chaos",
+      "args": [],
+      "duration_sec": 180,
+      "post_kill_wait_sec": 30,
+      "archive_password": "infected",
+      "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\rans",
+      "allow_32bit_wow64": true,
+      "workload": {
+        "selection": {
+          "target_dirs": [
+            "C:\\Users\\admin_ansible\\Documents",
+            "C:\\Users\\admin_ansible\\Downloads",
+            "C:\\Users\\admin_ansible\\Music"
+          ],
+          "files_per_dir": { "Documents": 1000, "Downloads": 1000, "Music": 1000 },
+          "min_files": 3000,
+          "max_files": 3000,
+          "max_total_bytes": null,
+          "max_file_bytes": null,
+          "source_pool": "snapshot_payload_100x30"
+        }
+      }
+    },
+    {
+      "sample_id": "OnyxRansomware_a7f09cfde433f3d47fc96502bf2b623ae5e7626da85d0a0130dcd19d1679af9b",
+      "archive": "OnyxRansomware_a7f09cfde433f3d47fc96502bf2b623ae5e7626da85d0a0130dcd19d1679af9b.7z",
+      "name": "OnyxRansomware_a7f09cfde433f3d47fc96502bf2b623ae5e7626da85d0a0130dcd19d1679af9b_payload3000",
+      "label": "ransomware",
+      "family": "Onyx",
+      "args": [],
+      "duration_sec": 180,
+      "post_kill_wait_sec": 30,
+      "archive_password": "infected",
+      "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\rans",
+      "allow_32bit_wow64": true,
+      "workload": {
+        "selection": {
+          "target_dirs": [
+            "C:\\Users\\admin_ansible\\Documents",
+            "C:\\Users\\admin_ansible\\Downloads",
+            "C:\\Users\\admin_ansible\\Music"
+          ],
+          "files_per_dir": { "Documents": 1000, "Downloads": 1000, "Music": 1000 },
+          "min_files": 3000,
+          "max_files": 3000,
+          "max_total_bytes": null,
+          "max_file_bytes": null,
+          "source_pool": "snapshot_payload_100x30"
+        }
+      }
+    },
+    {
+      "sample_id": "HellCat_b8e71845cc8ccd668a3436d1952a6c57649974bb8399e599dc33afc4c0843be7",
+      "archive": "HellCat_b8e71845cc8ccd668a3436d1952a6c57649974bb8399e599dc33afc4c0843be7.zip",
+      "name": "HellCat_b8e71845cc8ccd668a3436d1952a6c57649974bb8399e599dc33afc4c0843be7_payload3000",
+      "label": "ransomware",
+      "family": "HellCat",
+      "args": [],
+      "duration_sec": 180,
+      "post_kill_wait_sec": 30,
+      "archive_password": "infected",
+      "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\rans",
+      "allow_32bit_wow64": false,
+      "workload": {
+        "selection": {
+          "target_dirs": [
+            "C:\\Users\\admin_ansible\\Documents",
+            "C:\\Users\\admin_ansible\\Downloads",
+            "C:\\Users\\admin_ansible\\Music"
+          ],
+          "files_per_dir": { "Documents": 1000, "Downloads": 1000, "Music": 1000 },
+          "min_files": 3000,
+          "max_files": 3000,
+          "max_total_bytes": null,
+          "max_file_bytes": null,
+          "source_pool": "snapshot_payload_100x30"
+        }
+      }
+    },
+    {
+      "sample_id": "venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a",
+      "archive": "2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a.zip",
+      "name": "venus_2e7371ac46e29730ed2739b041c619ea86d41a7b5032259a02f9fc8ac397988a_payload3000",
+      "label": "ransomware",
+      "family": "Venus",
+      "args": [],
+      "duration_sec": 180,
+      "post_kill_wait_sec": 30,
+      "archive_password": "infected",
+      "rans_dir": "C:\\Users\\admin_ansible\\Desktop\\rans_real\\ransomware\\venus",
+      "allow_32bit_wow64": false,
+      "workload": {
+        "selection": {
+          "target_dirs": [
+            "C:\\Users\\admin_ansible\\Documents",
+            "C:\\Users\\admin_ansible\\Downloads",
+            "C:\\Users\\admin_ansible\\Music"
+          ],
+          "files_per_dir": { "Documents": 1000, "Downloads": 1000, "Music": 1000 },
+          "min_files": 3000,
+          "max_files": 3000,
+          "max_total_bytes": null,
+          "max_file_bytes": null,
+          "source_pool": "snapshot_payload_100x30"
+        }
+      }
+    }
+  ]
+}
