@@ -44,6 +44,11 @@ import argparse
 from pathlib import Path
 from datetime import datetime, timezone
 
+if __package__:
+    from .vmware_credentials import load_guest_password, redact_guest_password
+else:
+    from vmware_credentials import load_guest_password, redact_guest_password
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -65,7 +70,7 @@ class Config:
     VMX_PATH: str = "/home/user/VMs/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx"
     CLEAN_SNAPSHOT: str = "clean"
     GUEST_USER: str = "admin_ansible"
-    GUEST_PASSWORD: str = "1qazXSW@"
+    GUEST_PASSWORD: str = ""
     VMRUN: str = "/usr/bin/vmrun"               # или просто "vmrun" если в PATH
     HOST_OUTPUT_DIR: Path = Path("/home/user/sns_runs")
 
@@ -92,7 +97,7 @@ class Config:
     TRACERPT_TIMEOUT: int = 600     # таймаут tracerpt в госте (сек)
 
     @classmethod
-    def from_file(cls, path: str) -> "Config":
+    def from_file(cls, path: str, *, require_guest_password: bool = True) -> "Config":
         """Загружает конфиг из JSON-файла (переопределяет только указанные поля)."""
         cfg = cls()
         if not os.path.exists(path):
@@ -108,6 +113,9 @@ class Config:
             data = json.load(f)
         for key, val in data.items():
             attr = key.upper()
+            if attr == "GUEST_PASSWORD":
+                log.warning("Удалите устаревшее поле guest_password из %s. Используется VMWARE_GUEST_PASSWORD.", path)
+                continue
             if hasattr(cfg, attr):
                 if attr == "HOST_OUTPUT_DIR":
                     setattr(cfg, attr, Path(val))
@@ -125,6 +133,7 @@ class Config:
                 f"tracerpt_timeout={cfg.TRACERPT_TIMEOUT} должен быть меньше "
                 f"ready_timeout={cfg.READY_TIMEOUT}. Ожидание READY включает и другие стадии."
             )
+        cfg.GUEST_PASSWORD = load_guest_password(path, required=require_guest_password)
         log.info("Конфиг загружен из %s", path)
         return cfg
 
@@ -162,7 +171,8 @@ class VMwareController:
         timeout: float = 120,
     ) -> subprocess.CompletedProcess:
         cmd = [self.vmrun, "-T", "ws"] + list(args)
-        log.debug("vmrun: %s", " ".join(str(a) for a in cmd))
+        safe_cmd = redact_guest_password(" ".join(str(arg) for arg in cmd), self.password)
+        log.debug("vmrun: %s", safe_cmd)
         try:
             result = subprocess.run(
                 cmd,
@@ -171,15 +181,15 @@ class VMwareController:
                 timeout=timeout,
             )
         except subprocess.TimeoutExpired:
-            raise TimeoutError(
-                f"vmrun команда зависла (>{timeout}s): {' '.join(str(a) for a in cmd)}"
-            )
+            raise TimeoutError(f"vmrun команда зависла (>{timeout}s): {safe_cmd}") from None
         if check and result.returncode != 0:
+            stdout = redact_guest_password(result.stdout.strip(), self.password)
+            stderr = redact_guest_password(result.stderr.strip(), self.password)
             raise RuntimeError(
                 f"vmrun завершился с ошибкой (exit {result.returncode}):\n"
-                f"  cmd:    {' '.join(str(a) for a in cmd)}\n"
-                f"  stdout: {result.stdout.strip()}\n"
-                f"  stderr: {result.stderr.strip()}"
+                f"  cmd:    {safe_cmd}\n"
+                f"  stdout: {stdout}\n"
+                f"  stderr: {stderr}"
             )
         return result
 
@@ -247,7 +257,7 @@ class VMwareController:
             log.warning(
                 "Не удалось скопировать '%s': %s",
                 guest_path,
-                result.stderr.strip() or result.stdout.strip(),
+                redact_guest_password(result.stderr.strip() or result.stdout.strip(), self.password),
             )
             return False
         return True
@@ -1222,7 +1232,7 @@ def main() -> None:
         log.debug("DEBUG режим включён.")
 
     # Загружаем конфиг
-    cfg = Config.from_file(args.config)
+    cfg = Config.from_file(args.config, require_guest_password=not args.smoke)
 
     # CLI переопределения
     if args.vmx:

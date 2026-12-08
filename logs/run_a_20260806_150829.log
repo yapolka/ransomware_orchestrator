@@ -18,9 +18,9 @@
 15:09:19 [INFO] Свежий guest_runner скопирован в VM.
 15:09:19 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command Start-Process -FilePath 'C:\Python311\python.exe' -ArgumentList @('C:\runner\guest_runner_poc.py','--config','C:\runner\single_run_config.json') -NoNewWindow -RedirectStandardOutput 'C:\runner\runner_stdout_975fbc2f-82d0-43e7-a05e-2080e52b558d.log' -RedirectStandardError 'C:\runner\runner_stderr_975fbc2f-82d0-43e7-a05e-2080e52b558d.log'
 15:09:21 [INFO] guest_runner запущен. Ждём READY_FOR_PULL ...
-15:09:46 [WARNING] Диагностика: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ listProcessesInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx
+15:09:46 [WARNING] Диагностика: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] listProcessesInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx
 15:09:46 [INFO] Ожидание READY_FOR_PULL.json (timeout=600s) ...
-15:10:06 [ERROR] Ошибка прогона 975fbc2f-82d0-43e7-a05e-2080e52b558d: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\975fbc2f-82d0-43e7-a05e-2080e52b558d\READY_FOR_PULL.json
+15:10:06 [ERROR] Ошибка прогона 975fbc2f-82d0-43e7-a05e-2080e52b558d: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\975fbc2f-82d0-43e7-a05e-2080e52b558d\READY_FOR_PULL.json
 Traceback (most recent call last):
   File "/home/p-tomilova/Vm_Orcestr/src/host_orchestrator_poc.py", line 161, in _run
     result = subprocess.run(
@@ -35,7 +35,7 @@ Traceback (most recent call last):
     self._check_timeout(endtime, orig_timeout, stdout, stderr)
   File "/home/p-tomilova/.pyenv/versions/3.12.8/lib/python3.12/subprocess.py", line 1253, in _check_timeout
     raise TimeoutExpired(
-subprocess.TimeoutExpired: Command '['/usr/bin/vmrun', '-T', 'ws', '-gu', 'admin_ansible', '-gp', '1qazXSW@', 'fileExistsInGuest', '/home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx', 'C:\\traces\\975fbc2f-82d0-43e7-a05e-2080e52b558d\\READY_FOR_PULL.json']' timed out after 20 seconds
+subprocess.TimeoutExpired: Command '['/usr/bin/vmrun', '-T', 'ws', '-gu', 'admin_ansible', '-gp', '[REDACTED]', 'fileExistsInGuest', '/home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx', 'C:\\traces\\975fbc2f-82d0-43e7-a05e-2080e52b558d\\READY_FOR_PULL.json']' timed out after 20 seconds
 
 During handling of the above exception, another exception occurred:
 
@@ -50,7 +50,7 @@ Traceback (most recent call last):
              ^^^^^^^^^^
   File "/home/p-tomilova/Vm_Orcestr/src/host_orchestrator_poc.py", line 168, in _run
     raise TimeoutError(
-TimeoutError: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\975fbc2f-82d0-43e7-a05e-2080e52b558d\READY_FOR_PULL.json
+TimeoutError: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\975fbc2f-82d0-43e7-a05e-2080e52b558d\READY_FOR_PULL.json
 15:10:12 [INFO] Guest -> Host: C:\runner\runner_stdout_975fbc2f-82d0-43e7-a05e-2080e52b558d.log  ->  /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f/975fbc2f-82d0-43e7-a05e-2080e52b558d/runner_stdout_975fbc2f-82d0-43e7-a05e-2080e52b558d.log
 15:10:13 [INFO]   диагностика: runner_stdout_975fbc2f-82d0-43e7-a05e-2080e52b558d.log скопирован
 15:10:14 [INFO] Guest -> Host: C:\runner\runner_stderr_975fbc2f-82d0-43e7-a05e-2080e52b558d.log  ->  /home/p-tomilova/sns_runs/vm_a_5min/BlackBastaRansomware_fff35c2da67eef6f1a10c585b427ac32e7f06f4e4460542207abcd62264e435f/975fbc2f-82d0-43e7-a05e-2080e52b558d/runner_stderr_975fbc2f-82d0-43e7-a05e-2080e52b558d.log

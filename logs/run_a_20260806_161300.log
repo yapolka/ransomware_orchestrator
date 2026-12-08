@@ -18,7 +18,7 @@
 16:13:51 [INFO] Свежий guest_runner скопирован в VM.
 16:13:51 [INFO] Запуск в guest: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NonInteractive -Command Start-Process -FilePath 'C:\Python311\python.exe' -ArgumentList @('C:\runner\guest_runner_poc.py','--config','C:\runner\single_run_config.json') -NoNewWindow -RedirectStandardOutput 'C:\runner\runner_stdout_7ca0edf0-4715-4a21-9305-d8594a8429e4.log' -RedirectStandardError 'C:\runner\runner_stderr_7ca0edf0-4715-4a21-9305-d8594a8429e4.log'
 16:13:53 [INFO] guest_runner запущен. Ждём READY_FOR_PULL ...
-16:14:18 [WARNING] Диагностика: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ listProcessesInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx
+16:14:18 [WARNING] Диагностика: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] listProcessesInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx
 16:14:18 [INFO] Ожидание READY_FOR_PULL.json (timeout=600s) ...
 16:14:54 [INFO] Ждём READY_FOR_PULL ... (осталось ~564s)
 16:15:26 [INFO] Ждём READY_FOR_PULL ... (осталось ~532s)
@@ -717,7 +717,7 @@ TimeoutError: READY_FOR_PULL не появился за 600 секунд.
 17:52:36 [INFO] Ждём READY_FOR_PULL ... (осталось ~501s)
 17:53:08 [INFO] Ждём READY_FOR_PULL ... (осталось ~469s)
 17:53:43 [INFO] Ждём READY_FOR_PULL ... (осталось ~434s)
-17:54:20 [ERROR] Ошибка прогона 035b11b5-a88d-4ef2-ba9b-e38e8b1906ae: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\035b11b5-a88d-4ef2-ba9b-e38e8b1906ae\READY_FOR_PULL.json
+17:54:20 [ERROR] Ошибка прогона 035b11b5-a88d-4ef2-ba9b-e38e8b1906ae: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\035b11b5-a88d-4ef2-ba9b-e38e8b1906ae\READY_FOR_PULL.json
 Traceback (most recent call last):
   File "/home/p-tomilova/Vm_Orcestr/src/host_orchestrator_poc.py", line 161, in _run
     result = subprocess.run(
@@ -732,7 +732,7 @@ Traceback (most recent call last):
     self._check_timeout(endtime, orig_timeout, stdout, stderr)
   File "/home/p-tomilova/.pyenv/versions/3.12.8/lib/python3.12/subprocess.py", line 1253, in _check_timeout
     raise TimeoutExpired(
-subprocess.TimeoutExpired: Command '['/usr/bin/vmrun', '-T', 'ws', '-gu', 'admin_ansible', '-gp', '1qazXSW@', 'fileExistsInGuest', '/home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx', 'C:\\traces\\035b11b5-a88d-4ef2-ba9b-e38e8b1906ae\\READY_FOR_PULL.json']' timed out after 20 seconds
+subprocess.TimeoutExpired: Command '['/usr/bin/vmrun', '-T', 'ws', '-gu', 'admin_ansible', '-gp', '[REDACTED]', 'fileExistsInGuest', '/home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx', 'C:\\traces\\035b11b5-a88d-4ef2-ba9b-e38e8b1906ae\\READY_FOR_PULL.json']' timed out after 20 seconds
 
 During handling of the above exception, another exception occurred:
 
@@ -747,18 +747,18 @@ Traceback (most recent call last):
              ^^^^^^^^^^
   File "/home/p-tomilova/Vm_Orcestr/src/host_orchestrator_poc.py", line 168, in _run
     raise TimeoutError(
-TimeoutError: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\035b11b5-a88d-4ef2-ba9b-e38e8b1906ae\READY_FOR_PULL.json
-17:54:40 [WARNING]   диагностика file_exists(runner_stdout_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log) попытка 1/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\runner\runner_stdout_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log
-17:55:05 [WARNING]   диагностика file_exists(runner_stdout_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log) попытка 2/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\runner\runner_stdout_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log
-17:55:31 [WARNING]   диагностика file_exists(runner_stdout_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log) попытка 3/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\runner\runner_stdout_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log
+TimeoutError: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\035b11b5-a88d-4ef2-ba9b-e38e8b1906ae\READY_FOR_PULL.json
+17:54:40 [WARNING]   диагностика file_exists(runner_stdout_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log) попытка 1/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\runner\runner_stdout_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log
+17:55:05 [WARNING]   диагностика file_exists(runner_stdout_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log) попытка 2/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\runner\runner_stdout_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log
+17:55:31 [WARNING]   диагностика file_exists(runner_stdout_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log) попытка 3/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\runner\runner_stdout_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log
 17:55:31 [WARNING]   диагностика: runner_stdout_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log отсутствует в госте
-17:55:51 [WARNING]   диагностика file_exists(runner_stderr_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log) попытка 1/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\runner\runner_stderr_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log
-17:56:16 [WARNING]   диагностика file_exists(runner_stderr_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log) попытка 2/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\runner\runner_stderr_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log
-17:56:41 [WARNING]   диагностика file_exists(runner_stderr_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log) попытка 3/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\runner\runner_stderr_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log
+17:55:51 [WARNING]   диагностика file_exists(runner_stderr_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log) попытка 1/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\runner\runner_stderr_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log
+17:56:16 [WARNING]   диагностика file_exists(runner_stderr_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log) попытка 2/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\runner\runner_stderr_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log
+17:56:41 [WARNING]   диагностика file_exists(runner_stderr_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log) попытка 3/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\runner\runner_stderr_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log
 17:56:41 [WARNING]   диагностика: runner_stderr_035b11b5-a88d-4ef2-ba9b-e38e8b1906ae.log отсутствует в госте
-17:57:01 [WARNING]   диагностика file_exists(guest_runner.log) попытка 1/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\035b11b5-a88d-4ef2-ba9b-e38e8b1906ae\guest_runner.log
-17:57:26 [WARNING]   диагностика file_exists(guest_runner.log) попытка 2/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\035b11b5-a88d-4ef2-ba9b-e38e8b1906ae\guest_runner.log
-17:57:51 [WARNING]   диагностика file_exists(guest_runner.log) попытка 3/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp 1qazXSW@ fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\035b11b5-a88d-4ef2-ba9b-e38e8b1906ae\guest_runner.log
+17:57:01 [WARNING]   диагностика file_exists(guest_runner.log) попытка 1/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\035b11b5-a88d-4ef2-ba9b-e38e8b1906ae\guest_runner.log
+17:57:26 [WARNING]   диагностика file_exists(guest_runner.log) попытка 2/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\035b11b5-a88d-4ef2-ba9b-e38e8b1906ae\guest_runner.log
+17:57:51 [WARNING]   диагностика file_exists(guest_runner.log) попытка 3/3: vmrun команда зависла (>20s): /usr/bin/vmrun -T ws -gu admin_ansible -gp [REDACTED] fileExistsInGuest /home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx C:\traces\035b11b5-a88d-4ef2-ba9b-e38e8b1906ae\guest_runner.log
 17:57:51 [WARNING]   диагностика: guest_runner.log отсутствует в госте
 17:57:51 [INFO] Выключение VM (hard) ...
 17:57:51 [INFO] VM выключена.

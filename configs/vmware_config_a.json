@@ -2,7 +2,6 @@
   "vmx_path": "/home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx",
   "clean_snapshot": "Snapshot 19",
   "guest_user": "admin_ansible",
-  "guest_password": "1qazXSW@",
   "vmrun": "/usr/bin/vmrun",
   "host_output_dir": "/home/p-tomilova/sns_new_1",
   "guest_work_dir": "C:\\traces",
