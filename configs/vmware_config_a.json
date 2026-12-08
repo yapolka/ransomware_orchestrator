@@ -10,7 +10,7 @@
   "guest_runner_path": "C:\\runner\\guest_runner_poc.py",
   "guest_python": "C:\\Python311\\python.exe",
   "ready_timeout": 800,
-  "artifact_pull_timeout": 180,
+  "artifact_pull_timeout": 300,
   "tools_timeout": 100,
   "tools_probe_timeout": 15,
   "tools_poll_interval": 10,
@@ -21,5 +21,5 @@
   "sntrace_log_dir": "C:\\ProgramData\\Security Code\\Secret Net Studio\\Logs",
   "vm_label": "vm_a_5min",
   "post_kill_wait_override": 40,
-  "tracerpt_timeout": 180
+  "tracerpt_timeout": 300
 }
