@@ -1,223 +1,174 @@
-# Оркестратор телеметрии SNS
+# 🛡️ Руководство по запуску Orchestrator телеметрии SNS
 
-## Что за чем происходит
+Это руководство предназначено для разработчиков, которые впервые работают с данным оркестратором. Здесь подробно описано, как безопасно подготовить виртуальную машину, настроить конфигурацию, запустить сбор телеметрии с новых образцов и сформировать чистый датасет для машинного обучения.
 
-1. Один прогон связывает объект `sample_id` с конкретным наблюдением `run_id`. В Windows-VM раннер собирает события SnTrace, маркеры старта и стопа и метаданные.
-2. Раннер преобразует ETL в XML и выделяет временной срез по маркерам. Linux-хост забирает артефакты и через `xml_to_txt.py` превращает обрезанный `*_trace.xml` в читаемый `*_events.txt`.
-3. Из TXT и служебных файлов строятся два CSV. `extract_features_5_.py` даёт строку на прогон. `extract_features_windowed.py` даёт строки на временные окна. Оба добавляют диагностические колонки.
+---
 
-Дальше два сценария. [Первый прогон](#первый-прогон-на-новом-компьютере) проверяет весь путь от передачи безопасной программы в Windows-VM до CSV. [Обработка готовых лабораторных трасс](#обработка-новой-выгрузки-из-лаборатории) начинается с полученных из лаборатории файлов.
+## 1. Краткое описание логики работы оркестратора
 
-## Первый прогон на новом компьютере
+Оркестратор автоматизирует процесс детонации образцов и сбора телеметрии. Один полный цикл (`run`) работает по следующему алгоритму:
 
-### 1. Получить код на Linux-хосте
+1. **Откат**: Виртуальная машина (VM) откатывается к заранее подготовленному "чистому" снапшоту.
+2. **Запуск**: VM включается, оркестратор ждёт полной загрузки и ответа VMware Tools.
+3. **Подготовка**: На гостевую машину (Windows) копируется конфигурация запуска (`single_run_config.json`) и скрипт-раннер.
+4. **Детонация**: Запускается образец вредоносного ПО. Параллельно SnTrace/ETW записывает события в `.etl` файл.
+5. **Завершение**: По истечении таймаута образец принудительно завершается, раннер внутри VM конвертирует `.etl` в `.xml` и создаёт маркер `READY_FOR_PULL.json`.
+6. **Сбор артефактов**: Linux-хост забирает логи, метаданные и XML-трейсы из гостевой системы.
+7. **Постобработка**: XML конвертируется в текстовый формат (`_events.txt`), на основе которого скрипты извлекают признаки (features) и формируют итоговые CSV-файлы датасета.
 
-Нужны Git и Python 3.10+. Офлайн-скрипты используют стандартную библиотеку. На Ubuntu и Debian пакеты можно установить командой `sudo apt install git python3`.
+---
+
+## 2. Подготовка тестового стенда (КРИТИЧЕСКИ ВАЖНО)
+
+⚠️ **Внимание!** Вы работаете с активными образцами вредоносного ПО. Нарушение правил изоляции может привести к заражению вашей основной сети.
+
+### 2.1. Импорт и проверка изоляции виртуальной машины
+
+Вам будет предоставлена готовая копия тестового стенда (VM) с уже созданными "чистыми" снапшотами. **Создавать новые снапшоты не нужно.**
+
+1. Откройте **VMware Workstation** на Linux-хосте.
+2. Нажмите `File` → `Open` и выберите предоставленный файл `.vmx`.
+3. **До первого включения** откройте `Edit Virtual Machine Settings` и убедитесь в полной изоляции:
+   - **Network Adapter**: Нажмите `Remove` (полностью удалите сетевой адаптер).
+   - **USB Controller**: Нажмите `Remove` (отключите возможность проброса USB).
+   - **Shared Folders**: Перейдите в `Options` → `Shared Folders` и выберите `Disabled`.
+   - **Hard Disk**: Убедитесь, что подключен только системный диск. Все дополнительные диски должны быть удалены.
+
+### 2.2. Работа с образцами на стенде
+
+Перед началом прогонов необходимо подготовить место для образцов. У вас есть два варианта:
+
+1. **Очистка**: Удалить старые образцы, которые уже лежат на снапшоте, чтобы освободить место и избежать конфликтов.
+2. **Добавление**: Просто поместить архивы новых образцов (`.7z` или `.zip` с паролем `infected`) в новую папку рядом с другими, например: `C:\Users\admin_ansible\Desktop\rans_real\runs_real`.
+
+---
+
+## 3. Настройка конфигурационных файлов
+
+Перед запуском необходимо указать оркестратору правильные пути. Откройте репозиторий и измените следующие файлы:
+
+### 3.1. Файл `configs/vmware_config_a.json`
+
+Заполните его реальными путями вашей системы:
+
+```json
+{
+  "vmx_path": "/home/username/VMs/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx",
+  "clean_snapshot": "Clean_State_1",
+  "guest_user": "admin_ansible",
+  "guest_password": "ваш_пароль",
+  "vmrun": "/usr/bin/vmrun",
+  "host_output_dir": "/home/username/sns_orchestrator_results",
+  "guest_work_dir": "C:\\traces",
+  "guest_runner_dir": "C:\\runner",
+  "guest_runner_path": "C:\\runner\\guest_runner_poc.py",
+  "guest_python": "C:\\Python311\\python.exe",
+  "ready_timeout": 800,
+  "artifact_pull_timeout": 300,
+  "tools_timeout": 100,
+  "vm_boot_wait": 40,
+  "gui": false,
+  "vm_label": "vm_a_5min"
+}
+```
+
+**Что проверить:**
+
+- `vmx_path`: Абсолютный путь к файлу `.vmx` на Linux-хосте.
+- `clean_snapshot`: Имя снапшота, к которому будет происходить откат (используйте тот, что предоставлен в стенде).
+- `host_output_dir`: Папка на Linux, куда будут сохраняться все результаты.
+
+### 3.2. Создание нового тест-плана
+
+Не редактируйте существующие большие тест-планы напрямую.
+
+1. Создайте новый файл (например, `test_plans/my_new_run.json`), скопировав структуру из `test_plan_draft.json`.
+2. Укажите в нём только те образцы, которые вы планируете запускать.
+3. **Обязательно явно укажите, сколько запусков планируется.** Если вы хотите прогнать один образец на разных снапшотах, продублируйте его запись в JSON, изменив поле `family` или добавив комментарий, чтобы оркестратор выполнил нужное количество итераций.
+
+---
+
+## 4. Пошаговый запуск оркестратора
+
+### Шаг 1: Подготовка окружения на Linux-хосте
 
 ```bash
+# Клонируем репозиторий (или обновляем его)
 git clone --branch telemetry-validation https://github.com/yapolka/ransomware_orchestrator.git
 cd ransomware_orchestrator
-git branch --show-current
+
+# Проверяем версию Python (требуется 3.10+)
 python3 --version
 ```
 
-Команды для хоста ниже выполняются из этой папки. Если репозиторий уже скачан, обновите его командами `git fetch origin`, `git switch telemetry-validation` и `git pull --ff-only`.
+### Шаг 2: Размещение файлов образцов
 
-Для проверки передачи файлов нужна отдельная чистая Windows-VM в VMware Workstation с VMware Tools и Python 3.10+. В этом примере программа записывает и читает 64 байта во временной папке, а затем формирует синтетическую SNS-трассу этих операций. Такой прогон проверяет передачу и постобработку. Реальную запись ETW проверяют отдельно на утверждённом стенде.
+Если вы выбрали вариант с добавлением в новую папку (например, `runs_real`), убедитесь, что путь к этой папке корректно прописан в поле `rans_dir` вашего нового тест-плана. Shared Folders при этом должны быть **отключены**.
 
-### 2. Создать безопасную программу на хосте
+### Шаг 3: Запуск оркестратора
 
-Скопируйте блок целиком в терминал Linux. Папка `exchange` будет использоваться для передачи программы в чистую VM и получения ZIP с результатами.
-
-```bash
-work="$HOME/sns-telemetry-demo"
-mkdir -p "$work/exchange"
-
-cat > "$work/exchange/demo_sample.py" <<'PY'
-import json
-import os
-import shutil
-import sys
-import time
-import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
-from pathlib import Path
-
-work = Path(sys.argv[1])
-run = work / "runs" / "vm_demo" / "demo_sample" / "run_001"
-trace = run / "trace"
-trace.mkdir(parents=True)
-pid = os.getpid()
-events = ET.Element("Events")
-
-def utc(ts):
-    return datetime.fromtimestamp(ts, timezone.utc).isoformat()
-
-def event(kind, ts, **fields):
-    node = ET.SubElement(events, "Event")
-    system = ET.SubElement(node, "System")
-    ET.SubElement(system, "Level").text = "4"
-    ET.SubElement(system, "EventID").text = "1"
-    ET.SubElement(system, "TimeCreated", SystemTime=utc(ts))
-    ET.SubElement(system, "Execution", ProcessID=str(pid), ThreadID="1")
-    payload = dict(v=1, ts=ts, type=kind, pid=pid, **fields)
-    data = ET.SubElement(node, "EventData")
-    ET.SubElement(data, "BinaryEventData").text = json.dumps(
-        payload, separators=(",", ":")
-    ).encode().hex()
-
-start = time.time()
-event("process_start", start, image_path=Path(sys.executable).as_posix())
-file = work / "demo-data.txt"
-size = file.write_bytes(b"A" * 64)
-event("file_write", time.time(), file_path=file.as_posix(), offset=0, size=size, entropy=0.0)
-time.sleep(1.1)
-content = file.read_bytes()
-event("file_read", time.time(), file_path=file.as_posix(), size=len(content))
-stop = time.time()
-event("process_end", stop)
-
-markers = [
-    dict(event="TestStart", utc_time=utc(start), sample_id="demo_sample", label="benign"),
-    dict(event="TestPidAnnounce", main_pid=pid),
-    dict(event="TestStop", utc_time=utc(stop), main_pid=pid),
-]
-(trace / "markers.jsonl").write_text(
-    "\n".join(map(json.dumps, markers)) + "\n", encoding="utf-8"
-)
-(run / "metadata.json").write_text(
-    json.dumps(dict(start_ts=utc(start), stop_ts=utc(stop), sample_pid=pid, synthetic=True)),
-    encoding="utf-8",
-)
-(run / "READY_FOR_PULL.json").write_text("{}", encoding="utf-8")
-(run / "guest_runner.log").write_text("Synthetic demo completed\n", encoding="utf-8")
-ET.ElementTree(events).write(trace / "demo_sample_trace.xml", encoding="utf-8", xml_declaration=True)
-print(shutil.make_archive(str(work / "demo-run"), "zip", root_dir=work / "runs"))
-PY
-```
-
-### 3. Передать программу в VM, выполнить её и забрать результаты
-
-В настройках **чистой тестовой VM** откройте **Options → Shared Folders**. Добавьте папку хоста `sns-telemetry-demo/exchange` из вашего домашнего каталога с именем `sns_demo`. Разрешите запись, чтобы вернуть ZIP. Эта общая папка предназначена только для теста с безопасной программой.
-
-Откройте **PowerShell внутри Windows-VM**. Скопируйте программу в локальную временную папку, проверьте версию Python, выполните программу и верните архив на хост:
-
-```powershell
-$exchange = '\\vmware-host\Shared Folders\sns_demo'
-$guest = Join-Path $env:TEMP ("sns-demo-" + [guid]::NewGuid())
-New-Item -ItemType Directory -Path $guest | Out-Null
-Copy-Item (Join-Path $exchange 'demo_sample.py') $guest -ErrorAction Stop
-py -3 --version
-py -3 (Join-Path $guest 'demo_sample.py') $guest
-if ($LASTEXITCODE -ne 0) { throw 'Demo failed' }
-Copy-Item (Join-Path $guest 'demo-run.zip') $exchange -Force -ErrorAction Stop
-```
-
-Если команда `py` недоступна, проверьте `python --version` и используйте `python` вместо `py -3`. Если PowerShell не видит `$exchange`, проверьте, что гостевые VMware Tools работают и имя общей папки совпадает с `sns_demo`. После копирования на хосте должен появиться файл `$HOME/sns-telemetry-demo/exchange/demo-run.zip`.
-
-### 4. Сформировать датасеты на Linux-хосте
-
-Вернитесь в терминал хоста, в корень репозитория. Блок создаст отдельный каталог для этой обработки и напечатает путь к результатам.
+Запустите главный скрипт, указав путь к конфигурации и вашему новому плану тестирования:
 
 ```bash
-work="$HOME/sns-telemetry-demo"
-batch="$(mktemp -d "$work/demo-analysis.XXXXXX")"
-mkdir -p "$batch/runs" "$batch/out"
-python3 -m zipfile -e "$work/exchange/demo-run.zip" "$batch/runs"
-
-python3 src/xml_to_txt.py --root "$batch/runs" --only vm_demo
-python3 src/check_run_quality.py "$batch/runs/vm_demo" --json "$batch/out/quality.json"
-python3 src/extract_features_5_.py --root "$batch/runs" --csv "$batch/out/features.csv"
-python3 src/extract_features_windowed.py "$batch/runs/vm_demo" --csv "$batch/out/windows.csv"
-printf 'Результаты в %s\n' "$batch/out"
+python3 src/host_orchestrator_poc.py \
+  --config configs/vmware_config_a.json \
+  --test-plan test_plans/my_new_run.json
 ```
 
-У проверки артефактов должен быть результат `OK`. В `features.csv` ожидается одна строка `VALID` с `read_bytes_total=64` и `write_bytes_total=64`, а в `windows.csv` — несколько окон `VALID`. XML после проверки удаляется из рабочей копии внутри `$batch/runs`. Исходный ZIP остаётся в `exchange`.
+*Оркестратор начнёт последовательно перебирать образцы из JSON-файла, откатывая VM к снапшоту перед каждым новым запуском.*
 
-## Обработка новой выгрузки из лаборатории
+---
 
-Для исследовательского прогона лаборатория предоставляет утверждённый образ VM со снапшотом, VMware Tools, Python, Secret Net Studio, SnTrace и внешней утилитой маркеров. Получение телеметрии с реальных образцов выполняется по регламенту стенда. Для постобработки от лаборатории нужна **папка артефактов**, начиная с уровня VM. Передайте вместе с ней идентификатор снапшота и версию окружения, чтобы повторные наблюдения можно было сравнить.
+## 5. Формирование и очистка датасета
 
-```text
-vm_lab/
-└── sample_001/
-    └── run_001/
-        ├── metadata.json
-        ├── READY_FOR_PULL.json
-        ├── guest_runner.log
-        ├── smoke_test.json
-        └── trace/
-            ├── markers.jsonl
-            └── sample_001_trace.xml        или sample_001_events.txt
-```
+После успешного завершения прогонов артефакты будут лежать в папке, указанной в `host_output_dir`.
 
-В старых выгрузках `trace/` и служебные файлы могут лежать прямо в каталоге сэмпла. Скопируйте выгрузку целиком, чтобы сохранить связь событий, маркеров и метаданных.
+### Шаг 5.1: Конвертация и извлечение признаков
 
-**Скопировать и проверить входы.** Замените значение `source_dir` своим путём к каталогу VM. Если каталог называется иначе, остальным командам менять путь не нужно.
+Выполните следующие скрипты для преобразования сырых данных в ML-готовый формат:
 
 ```bash
-source_dir="/полный/путь/к/выгрузке/vm_lab"
-batch="$(mktemp -d "$HOME/sns-analysis.XXXXXX")"
-mkdir -p "$batch/runs" "$batch/out"
-cp -a "$source_dir" "$batch/runs/"
-vm="$(basename "$source_dir")"
-find "$batch/runs/$vm" -type f
+# 1. Конвертация XML в читаемый TXT
+python3 src/xml_to_txt.py --root /home/username/sns_orchestrator_results/vm_a_5min
+
+# 2. Проверка качества каждого прогона (создаст отчёт quality.json)
+python3 src/check_run_quality.py /home/username/sns_orchestrator_results/vm_a_5min --json /home/username/sns_orchestrator_results/quality.json --verbose
+
+# 3. Извлечение признаков на уровне всего прогона (1 строка = 1 запуск)
+python3 src/extract_features_5_.py \
+  --root /home/username/sns_orchestrator_results/vm_a_5min \
+  --csv /home/username/sns_orchestrator_results/final_dataset_features.csv
+
+# 4. Извлечение признаков по временным окнам
+python3 src/extract_features_windowed.py \
+  /home/username/sns_orchestrator_results/vm_a_5min \
+  --csv /home/username/sns_orchestrator_results/final_dataset_windows.csv
 ```
 
-**Конвертировать XML**, если в выгрузке они есть. Если выгрузка уже содержит `*_events.txt`, переходите к следующему блоку.
+### Шаг 5.2: Валидация и очистка датасета (ОБЯЗАТЕЛЬНО К ПРОЧТЕНИЮ)
 
-```bash
-python3 src/xml_to_txt.py --root "$batch/runs" --only "$vm"
-```
+> ⚠️ **КРИТИЧЕСКИ ВАЖНО:** Не все образцы корректно собираются через автоматизированный оркестратор из-за их специфики (анти-анализ, зависания, специфичные триггеры окружения).
+>
+> **Прежде чем признать образец невалидным и исключить его из датасета, необходимо прогнать этот образец через ВСЕ доступные "чистые" снапшоты.** На одном снапшоте образец может не запуститься или не оставить следов, а на другом — отработать штатно и корректно собраться. Только после неудачи на всех снапшотах образец считается технически невалидным для данного стенда.
 
-При `FAIL` проблемный XML сохраняется. Если уже есть TXT, скрипт сверяет его с новой конвертацией. При несовпадении оба файла сохраняются. После проверки принадлежности XML к прогону можно передать путь к конкретному XML и добавить `--overwrite` для явной замены TXT. Чтобы при успешной проверке оставить XML на месте, используйте `--keep-xml`.
+**Алгоритм очистки:**
 
-**Получить отчёт и два датасета.** `--root` агрегированного скрипта указывает на каталог над VM. Оконный скрипт и проверка качества принимают каталог самой VM. По умолчанию размер окна составляет 1 с, шаг — 0,5 с.
+1. Откройте `final_dataset_features.csv`.
+2. **Анализ невалидных запусков**: Отфильтруйте строки, где `is_valid` != 1. Проверьте `validity_reasons`. Если там указано `total_events=0` или другая критическая ошибка, проверьте, есть ли успешные запуски этого же `sample_id` на других снапшотах. Если нет ни одного успешного запуска после всех попыток, только тогда удаляйте этот `sample_id` из датасета.
+3. **Поиск дубликатов**: Сгруппируйте данные по `sample_id`. Удалите явные технические дубликаты (полное совпадение всех метрик и `run_id`), которые могли возникнуть из-за сбоев оркестратора.
+4. **Удаление служебных колонок**: Перед обучением модели удалите колонки `trace_validity`, `is_valid`, `validity_reasons`, `run_id`, чтобы избежать утечки данных (data leakage).
 
-```bash
-python3 src/check_run_quality.py "$batch/runs/$vm" --json "$batch/out/quality.json" --verbose
-python3 src/extract_features_5_.py --root "$batch/runs" --csv "$batch/out/features.csv"
-python3 src/extract_features_windowed.py "$batch/runs/$vm" --csv "$batch/out/windows.csv"
-printf 'Результаты в %s\n' "$batch/out"
-```
+---
 
-## Как проверить результат
+## 6. Частые проблемы и диагностика
 
-| Что видно | Что проверить |
-|---|---|
-| `VALID` | Обязательные технические проверки прошли. |
-| `SUSPICIOUS` | Откройте `validity_reasons`. Например, при переименовании мог отсутствовать один из путей. |
-| `INVALID` | Сопоставьте причины с `metadata.json`, маркерами и TXT. Например, `total_events=0` означает, что парсер не нашёл событий дерева процесса. |
-| `Runs without rows` | Проверьте сообщения о конкретном прогоне. Если входов недостаточно для расчёта, строки могут отсутствовать. У совсем тихого прогона может быть агрегированная строка без окон. |
+| Проблема | Возможная причина | Что может помочь (но не гарантировано) |
+|---|---|---|
+| `TimeoutError: VMware Tools не ответили` | VM зависла при загрузке, снапшот повреждён или антивирус внутри VM блокирует Tools. | Попробуйте увеличить `TOOLS_TIMEOUT` в конфиге. Возможно, потребуется вручную проверить работоспособность предоставленного снапшота. |
+| `artifact_pull_timeout` | Образец агрессивно шифрует диск или блокирует файловую систему, из-за чего VMware Tools не могут прочитать файлы. | Оркестратор имеет резервный механизм (`vmware-mount`). Возможно, он сработает, если у пользователя Linux корректно настроен `sudo` для `vmware-mount` без пароля. |
+| `total_events=0` в датасете | Маркеры старта/стопа не были записаны, SnTrace не запустился, или образец завершил работу мгновенно. | Проверьте файл `guest_runner.log` внутри папки прогона. Возможно, потребуется скорректировать `duration_sec` в тест-плане или проверить пути в конфиге. |
+| Образец не запускается на одном снапшоте, но работает на другом | Специфика поведения вредоносного ПО (зависимость от кэша, времени, фоновых процессов Windows). | Это нормальная ситуация. Как указано выше, обязательно варьируйте снапшоты для сбора статистики. |
 
-Статус сам по себе не подтверждает шифрование. Пустое окно или нулевое расстояние расширений могут быть штатными. Окна наследуют статус прогона. Для ручного отбора пригодных строк используйте `is_valid=1`. При подготовке матрицы для обучения исключите `trace_validity`, `is_valid` и `validity_reasons`.
+---
 
-### Если прогон завис или файл не выгружается
-
-В `configs/vmware_config_a.json` действуют три отдельных срока.
-
-| Параметр | Срок | Что ограничивает |
-|---|---:|---|
-| `tracerpt_timeout` | 300 с | Преобразование ETL в XML в гостевой системе. Этот лимит входит в срок ожидания `READY_FOR_PULL.json`. |
-| `ready_timeout` | 800 с | Ожидание `READY_FOR_PULL.json` после запуска раннера. В этот срок входят работа образца, завершение и подготовка трассы. |
-| `artifact_pull_timeout` | 300 с | Всю выгрузку через VMware Tools, включая проверки наличия файлов и повторные попытки. |
-
-Длительность работы образца по-прежнему задаёт `duration_sec` из плана или его существующее переопределение. Пока VMware Tools отвечают, отсутствие маркера готовности считается обычным ожиданием. При трёх ошибках проверки подряд или истечении срока хост сразу переходит к принудительной остановке VM. Загрузка и остановка VM имеют собственные сроки.
-
-Ищите `status: "failed"` и `timeout_stage: "ready_wait"` или `"artifact_pull"` в `batch_manifest.json`. Файлы, которые уже успели выгрузиться, остаются в папке прогона. При таком таймауте хост пропускает дополнительные попытки чтения гостевых файлов и восстановления с диска.
-
-### Пароль учётной записи Windows-VM
-
-Создайте `.env` рядом с используемым JSON-конфигом. Для `configs/vmware_config_a.json` выполните из корня проекта:
-
-```bash
-if [ ! -e configs/.env ]; then
-    (umask 077; cp configs/.env.example configs/.env)
-fi
-chmod 600 configs/.env
-nano configs/.env
-```
-
-Впишите пароль после `VMWARE_GUEST_PASSWORD=`. Если пароль начинается или заканчивается пробелами, обрамите значение кавычками. Символы `$`, `#` и обратная косая черта читаются буквально. Экспортированная переменная `VMWARE_GUEST_PASSWORD` имеет приоритет над файлом. Git игнорирует локальный `.env`. Если вы используете свой JSON, удалите из него прежнее поле `guest_password`.
-
-Схема стенда и описание артефактов есть в [исходном техническом руководстве](README_orchestrator-research.md). Полная таблица диагностических правил и статистика 15 исторических CSV доступны в [техническом приложении к версии 492489c](https://github.com/yapolka/ransomware_orchestrator/blob/492489c4bde9def784aa74522100adfb233f4953/README.md#11-проверка-валидности-телеметрии).
+*Если у вас возникли вопросы по логике работы скриптов, обратитесь к комментариям внутри `src/host_orchestrator_poc.py` или создайте Issue в репозитории.*
