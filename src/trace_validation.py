@@ -155,6 +155,33 @@ def read_run_metadata(path: Path, checks: TraceValidation) -> tuple[dict, float]
     return meta, round(duration, 3)
 
 
+def clear_confirmed_legacy_pid_warning(meta: dict, markers: RunMarkers,
+                                       target_events_in_interval: int,
+                                       checks: TraceValidation) -> bool:
+    """Recheck the old filter's PID warning against the decoded TXT."""
+    if not target_events_in_interval or meta.get("sample_pid") != markers.main_pid:
+        return False
+    if markers.sample_id and meta.get("sample_id") != markers.sample_id:
+        return False
+
+    trace_result = meta.get("trace_result")
+    stats = trace_result.get("filter_stats") if isinstance(trace_result, dict) else None
+    if not isinstance(stats, dict) or "found_pids" in stats:
+        return False
+    if stats.get("target_pid") != markers.main_pid:
+        return False
+
+    warning = stats.get("contamination_warning")
+    if (not isinstance(warning, str) or not warning.startswith("ни один из объявленных pid (")
+            or ") не найден среди " not in warning):
+        return False
+    reason = f"trace_result.filter_stats.contamination_warning={warning!r}"
+    if reason in checks.warnings:
+        checks.warnings.remove(reason)
+        return True
+    return False
+
+
 BOUNDED_RATIOS = {
     "high_entropy_ratio", "overwrite_ratio", "extension_similarity",
     "target_ext_user_data_ratio", "archive_signature_trust",

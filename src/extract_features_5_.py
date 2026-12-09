@@ -48,13 +48,13 @@ from typing import Iterator
 
 if __package__:
     from .trace_validation import (
-        TraceValidation, check_feature_values, print_validation_summary,
-        read_run_markers, read_run_metadata, report_trace,
+        TraceValidation, check_feature_values, clear_confirmed_legacy_pid_warning,
+        print_validation_summary, read_run_markers, read_run_metadata, report_trace,
     )
 else:
     from trace_validation import (
-        TraceValidation, check_feature_values, print_validation_summary,
-        read_run_markers, read_run_metadata, report_trace,
+        TraceValidation, check_feature_values, clear_confirmed_legacy_pid_warning,
+        print_validation_summary, read_run_markers, read_run_metadata, report_trace,
     )
 
 
@@ -736,6 +736,7 @@ def extract_for_sample(sample_dir: Path, vm_label: str,
     main_image_path = ""
 
     main_pid_events = 0
+    target_events_in_interval = 0
     known_events = 0
     event_issues = Counter()
 
@@ -743,8 +744,13 @@ def extract_for_sample(sample_dir: Path, vm_label: str,
         if ev.pid not in tree:
             continue
         total_events += 1
-        main_pid_events += int(ev.pid == main_pid)
-        known_events += int(ev.type in {"process_start", "process_end", "file_read", "file_write", "file_op"})
+        known_event = ev.type in {"process_start", "process_end", "file_read", "file_write", "file_op"}
+        known_events += int(known_event)
+        if ev.pid == main_pid:
+            main_pid_events += 1
+            if (known_event and markers.start_ts is not None and markers.stop_ts is not None
+                    and markers.start_ts <= ev.ts <= markers.stop_ts):
+                target_events_in_interval += 1
         pl = ev.payload
         if not math.isfinite(ev.ts) or ev.ts <= 0:
             event_issues[("ts", repr(ev.ts), "отсутствует корректное время события", True)] += 1
@@ -838,6 +844,11 @@ def extract_for_sample(sample_dir: Path, vm_label: str,
     for (name, value, reason, critical), count in event_issues.items():
         messages = checks.critical if critical else checks.warnings
         messages.append(f"{name}={value} — {reason} (событий: {count})")
+    if clear_confirmed_legacy_pid_warning(meta, markers, target_events_in_interval, checks):
+        log.info(
+            "Перепроверка старого предупреждения: в TXT найден PID %d (%d событий в интервале прогона %s)",
+            main_pid, target_events_in_interval, checks.reported_run_id or sample_id,
+        )
     if total_events and not main_pid_events:
         checks.warnings.append(
             f"main_pid={main_pid!r}, событий PID=0 — есть только события других узлов дерева"
