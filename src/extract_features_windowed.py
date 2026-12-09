@@ -562,8 +562,11 @@ def main():
                 check_feature_values(row, local, window=True)
                 report_trace(local, sample_dir.name, diagnostic_run_id, row_retained=True,
                              window_idx=row["window_idx"])
-                combined = TraceValidation(parent.critical + local.critical,
-                                           parent.warnings + local.warnings)
+                combined = TraceValidation(
+                    critical=parent.critical + local.critical,
+                    warnings=parent.warnings + local.warnings,
+                    runtime_comment=parent.runtime_comment,
+                )
                 row.update(combined.as_columns())
             n_samples += 1
             all_rows.extend(rows)

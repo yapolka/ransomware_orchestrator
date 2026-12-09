@@ -219,6 +219,7 @@ class FeatureRow:
     trace_validity: str = "VALID"
     is_valid: int = 1
     validity_reasons: str = "[]"
+    runtime_comment: str = ""
 
 
 # ---------------------------------------------------------------------------
@@ -1027,12 +1028,13 @@ def extract_for_sample(sample_dir: Path, vm_label: str,
 
 def validated_row(row: FeatureRow, checks: TraceValidation) -> FeatureRow:
     values = asdict(row)
-    for name in ("trace_validity", "is_valid", "validity_reasons"):
+    for name in ("trace_validity", "is_valid", "validity_reasons", "runtime_comment"):
         values.pop(name)
     check_feature_values(values, checks)
     row.trace_validity = checks.status
     row.is_valid = int(not checks.critical)
     row.validity_reasons = checks.as_columns()["validity_reasons"]
+    row.runtime_comment = checks.runtime_comment
     return row
 
 
