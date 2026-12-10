@@ -1,6 +1,6 @@
 {
   "vmx_path": "/home/p-tomilova/Загрузки/Win10-LTSC2021x64/Win10-LTSC2021x64.vmx",
-  "clean_snapshot": "Snapshot 19",
+  "clean_snapshot": "ransonware_snap18",
   "guest_user": "admin_ansible",
   "vmrun": "/usr/bin/vmrun",
   "host_output_dir": "/home/p-tomilova/sns_new_1",
