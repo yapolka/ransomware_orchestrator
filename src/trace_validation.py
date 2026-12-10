@@ -16,6 +16,7 @@ class TraceValidation:
     critical: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     reported_run_id: str = ""
+    runtime_comment: str = ""
 
     @property
     def status(self) -> str:
@@ -32,6 +33,7 @@ class TraceValidation:
                 + [f"[WARNING] {reason}" for reason in self.warnings],
                 ensure_ascii=False,
             ),
+            "runtime_comment": self.runtime_comment,
         }
 
 
@@ -111,6 +113,38 @@ def read_run_markers(path: Path, checks: TraceValidation) -> RunMarkers:
     return markers
 
 
+def format_runtime_comment(meta: dict, duration: float | None) -> str:
+    if duration is None or duration < 0:
+        observed = "Интервал наблюдения неизвестен"
+    elif 0 < duration < 0.0005:
+        observed = "Интервал наблюдения меньше 0.001 с"
+    else:
+        observed = f"Интервал наблюдения {duration:.3f} с"
+
+    limit = meta.get("duration_sec")
+    has_limit = type(limit) in (int, float) and 0 < limit < math.inf
+    if has_limit:
+        planned = f"Лимит ожидания главного процесса {limit} с"
+    else:
+        planned = "Лимит ожидания главного процесса не указан"
+
+    exit_reason = meta.get("exit_reason")
+    if exit_reason == "completed":
+        outcome = "Раннер зафиксировал завершение главного процесса"
+        if has_limit and duration is not None and 0 <= duration < limit:
+            outcome += " до истечения лимита"
+    elif exit_reason == "timeout":
+        outcome = "Истёк лимит ожидания главного процесса"
+    elif isinstance(exit_reason, str) and exit_reason:
+        outcome = f"Завершение по метаданным ({exit_reason})"
+    else:
+        outcome = "Причина завершения не указана"
+    exit_code = meta.get("exit_code")
+    if type(exit_code) is int:
+        outcome += f" (exit_code={exit_code})"
+    return f"{observed}. {planned}. {outcome}."
+
+
 def read_run_metadata(path: Path, checks: TraceValidation) -> tuple[dict, float]:
     try:
         meta = json.loads(path.read_text(encoding="utf-8"))
@@ -120,6 +154,7 @@ def read_run_metadata(path: Path, checks: TraceValidation) -> tuple[dict, float]
         checks.critical.append(
             f"runtime_sec=0.0 — metadata.json недоступен или повреждён: {exc}"
         )
+        checks.runtime_comment = format_runtime_comment({}, None)
         return {}, 0.0
 
     run_id = meta.get("run_id")
@@ -134,7 +169,7 @@ def read_run_metadata(path: Path, checks: TraceValidation) -> tuple[dict, float]
         checks.critical.append(
             f"runtime_sec=0.0 — не вычисляется из start_ts={start!r}, stop_ts={stop!r}"
         )
-        duration = 0.0
+        duration = None
     else:
         if duration < 0:
             checks.critical.append(
@@ -152,7 +187,8 @@ def read_run_metadata(path: Path, checks: TraceValidation) -> tuple[dict, float]
             checks.warnings.append(
                 f"trace_result.filter_stats.contamination_warning={stats['contamination_warning']!r}"
             )
-    return meta, round(duration, 3)
+    checks.runtime_comment = format_runtime_comment(meta, duration)
+    return meta, round(duration, 3) if duration is not None else 0.0
 
 
 def clear_confirmed_legacy_pid_warning(meta: dict, markers: RunMarkers,
